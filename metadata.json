@@ -1,0 +1,6 @@
+{
+  "name": "SIKEP DEMA UNIDA Gontor",
+  "description": "Sistem Informasi Kegiatan Eksternal dan Prestasi Mahasiswa Dewan Mahasiswa Universitas Darussalam Gontor",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

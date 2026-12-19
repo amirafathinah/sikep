@@ -1,0 +1,386 @@
+import React, { useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { SuratStatus, PengajuanKegiatan } from '../../types';
+import {
+  Inbox,
+  Clock,
+  CheckCircle2,
+  PackageCheck,
+  Smartphone,
+  Search,
+} from 'lucide-react';
+
+export const SekretarisDashboard: React.FC = () => {
+  const { pengajuanList, updateSuratStatus } = useApp();
+
+  const suratList = pengajuanList.filter((p) => p.suratIzin !== undefined);
+
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [activeSuratModal, setActiveSuratModal] = useState<PengajuanKegiatan | null>(null);
+  const [newStatus, setNewStatus] = useState<SuratStatus>('sedang_diproses');
+  const [catatanSekretaris, setCatatanSekretaris] = useState('');
+
+  const countMenunggu = suratList.filter((s) => s.suratIzin?.status === 'menunggu_diproses').length;
+  const countDiproses = suratList.filter((s) => s.suratIzin?.status === 'sedang_diproses').length;
+  const countSiap = suratList.filter((s) => s.suratIzin?.status === 'siap_diambil').length;
+  const countSudahDiambil = suratList.filter((s) => s.suratIzin?.status === 'sudah_diambil').length;
+
+  const filteredSurat = suratList.filter((p) => {
+    const s = p.suratIzin!;
+    if (selectedStatusFilter !== 'all' && s.status !== selectedStatusFilter) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const matchLeader = p.pengaju.nama.toLowerCase().includes(q) || p.pengaju.nim.includes(q);
+      const matchKeg = p.namaKegiatan.toLowerCase().includes(q);
+      const matchTujuan = s.tujuanLokasi.toLowerCase().includes(q);
+      return matchLeader || matchKeg || matchTujuan;
+    }
+    return true;
+  });
+
+  const handleOpenStatusModal = (keg: PengajuanKegiatan) => {
+    setActiveSuratModal(keg);
+    setNewStatus(keg.suratIzin?.status || 'sedang_diproses');
+    setCatatanSekretaris(keg.suratIzin?.catatanSekretaris || '');
+  };
+
+  const handleSaveStatus = () => {
+    if (!activeSuratModal) return;
+    updateSuratStatus(activeSuratModal.id, newStatus, catatanSekretaris);
+    setActiveSuratModal(null);
+  };
+
+  return (
+    <div className="space-y-7">
+      {/* Header */}
+      <div>
+        <p className="text-xs font-semibold text-[#3977B8]">
+          Biro Sekretariat DEMA UNIDA Gontor
+        </p>
+        <h2 className="text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
+          Pengelolaan Surat Izin Kegiatan Eksternal
+        </h2>
+        <p className="text-xs text-slate-500 mt-1">
+          Kelola permintaan surat izin yang telah disetujui Bagian Eksternal beserta alokasi izin HP delegasi.
+        </p>
+      </div>
+
+      {/* 4 Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="bg-white p-5 rounded-xl border border-slate-200">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500 font-medium">Permintaan Baru</span>
+            <Inbox className="w-4 h-4 text-amber-600" />
+          </div>
+          <p className="text-2xl font-bold text-slate-900 font-mono tabular-nums mt-3">
+            {countMenunggu}
+          </p>
+          <span className="text-[11px] text-amber-700 mt-1 block">Menunggu diproses</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-xl border border-slate-200">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500 font-medium">Sedang Diproses</span>
+            <Clock className="w-4 h-4 text-[#3977B8]" />
+          </div>
+          <p className="text-2xl font-bold text-slate-900 font-mono tabular-nums mt-3">
+            {countDiproses}
+          </p>
+          <span className="text-[11px] text-[#3977B8] mt-1 block">Penyusunan & stempel</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-xl border border-slate-200">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500 font-medium">Siap Diambil</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          </div>
+          <p className="text-2xl font-bold text-emerald-700 font-mono tabular-nums mt-3">
+            {countSiap}
+          </p>
+          <span className="text-[11px] text-emerald-700 mt-1 block">Tercetak di kantor DEMA</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-xl border border-slate-200">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500 font-medium">Sudah Diambil</span>
+            <PackageCheck className="w-4 h-4 text-slate-500" />
+          </div>
+          <p className="text-2xl font-bold text-slate-800 font-mono tabular-nums mt-3">
+            {countSudahDiambil}
+          </p>
+          <span className="text-[11px] text-slate-500 mt-1 block">Selesai diserahkan</span>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 className="font-semibold text-slate-900 text-sm">
+              Daftar Permintaan Surat Izin
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Hanya menampilkan kegiatan yang telah disetujui Bagian Eksternal
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari ketua / kegiatan / tujuan..."
+                className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] w-48 sm:w-60"
+              />
+            </div>
+
+            <select
+              value={selectedStatusFilter}
+              onChange={(e) => setSelectedStatusFilter(e.target.value)}
+              className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+            >
+              <option value="all">Semua Status</option>
+              <option value="menunggu_diproses">Menunggu Diproses</option>
+              <option value="sedang_diproses">Sedang Diproses</option>
+              <option value="siap_diambil">Siap Diambil</option>
+              <option value="sudah_diambil">Sudah Diambil</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold">
+              <tr>
+                <th className="px-6 py-3.5">Ketua Delegasi</th>
+                <th className="px-4 py-3.5">Kegiatan & Tujuan</th>
+                <th className="px-4 py-3.5">Tanggal Izin</th>
+                <th className="px-4 py-3.5 text-center">Peserta</th>
+                <th className="px-4 py-3.5">Izin HP</th>
+                <th className="px-4 py-3.5">Status Surat</th>
+                <th className="px-6 py-3.5 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredSurat.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="text-center py-10 text-slate-400">
+                    Belum ada permintaan surat yang sesuai.
+                  </td>
+                </tr>
+              ) : (
+                filteredSurat.map((keg) => {
+                  const s = keg.suratIzin!;
+                  return (
+                    <tr key={keg.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <p className="font-semibold text-slate-900">{keg.pengaju.nama}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          <span className="font-mono">{keg.pengaju.nim}</span> · {keg.pengaju.prodi}
+                        </p>
+                      </td>
+
+                      <td className="px-4 py-4 max-w-xs">
+                        <p className="font-medium text-slate-900 line-clamp-1">
+                          {keg.namaKegiatan}
+                        </p>
+                        <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                          {s.tujuanLokasi}
+                        </p>
+                      </td>
+
+                      <td className="px-4 py-4 whitespace-nowrap text-slate-700">
+                        {s.hariTanggalIzin}
+                      </td>
+
+                      <td className="px-4 py-4 text-center whitespace-nowrap font-mono font-medium text-slate-800">
+                        {keg.anggota.length}
+                      </td>
+
+                      <td className="px-4 py-4 text-xs max-w-xs">
+                        {!s.butuhIzinHp || s.anggotaBawaHp.length === 0 ? (
+                          <span className="text-slate-400">Tidak Ada</span>
+                        ) : (
+                          <div>
+                            <span className="font-medium text-[#142B4A] inline-flex items-center gap-1">
+                              <Smartphone className="w-3 h-3 text-[#3977B8]" />
+                              <span>{s.anggotaBawaHp.length} HP</span>
+                            </span>
+                            <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                              {s.anggotaBawaHp
+                                .map((nim) => keg.anggota.find((a) => a.nim === nim)?.nama || nim)
+                                .join(', ')}
+                            </p>
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-4 whitespace-nowrap font-semibold">
+                        <span
+                          className={
+                            s.status === 'siap_diambil'
+                              ? 'text-emerald-700'
+                              : s.status === 'sudah_diambil'
+                              ? 'text-slate-700'
+                              : s.status === 'sedang_diproses'
+                              ? 'text-[#3977B8]'
+                              : 'text-amber-700'
+                          }
+                        >
+                          {s.status === 'siap_diambil'
+                            ? 'Siap Diambil'
+                            : s.status === 'sudah_diambil'
+                            ? 'Sudah Diambil'
+                            : s.status === 'sedang_diproses'
+                            ? 'Sedang Diproses'
+                            : 'Menunggu Diproses'}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                        <button
+                          onClick={() => handleOpenStatusModal(keg)}
+                          className="px-3.5 py-1.5 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg transition-colors"
+                        >
+                          Kelola Status
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal Kelola Status */}
+      {activeSuratModal && activeSuratModal.suratIzin && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl overflow-hidden">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h4 className="font-bold text-slate-900 text-sm">
+                  Kelola Pembuatan Surat Izin
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Perbarui status pembuatan dan pengambilan fisik di kantor DEMA
+                </p>
+              </div>
+              <button
+                onClick={() => setActiveSuratModal(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-2">
+                <p className="font-bold text-slate-900 text-sm">
+                  {activeSuratModal.namaKegiatan}
+                </p>
+                <div className="grid grid-cols-2 gap-2 text-slate-600">
+                  <p>Ketua: <strong className="text-slate-800">{activeSuratModal.pengaju.nama}</strong></p>
+                  <p>Tujuan: <strong className="text-slate-800">{activeSuratModal.suratIzin.tujuanLokasi}</strong></p>
+                  <p>Tanggal: <strong className="text-slate-800">{activeSuratModal.suratIzin.hariTanggalIzin}</strong></p>
+                  <p>Peserta: <strong className="text-slate-800">{activeSuratModal.anggota.length} Mahasiswi</strong></p>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200">
+                  <span className="font-semibold text-slate-800 block">
+                    Anggota Diizinkan Membawa HP:
+                  </span>
+                  {activeSuratModal.suratIzin.anggotaBawaHp.length === 0 ? (
+                    <span className="text-slate-500 italic">Tidak ada permohonan HP.</span>
+                  ) : (
+                    <ul className="list-disc list-inside text-slate-700 mt-1 space-y-0.5">
+                      {activeSuratModal.suratIzin.anggotaBawaHp.map((nim) => {
+                        const m = activeSuratModal.anggota.find((a) => a.nim === nim);
+                        return (
+                          <li key={nim}>
+                            {m ? m.nama : nim} (NIM: {nim})
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-2">
+                  Pilih Tahapan Status Surat:
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[
+                    { id: 'menunggu_diproses', label: '1. Menunggu Diproses' },
+                    { id: 'sedang_diproses', label: '2. Sedang Diproses' },
+                    { id: 'siap_diambil', label: '3. Siap Diambil' },
+                    { id: 'sudah_diambil', label: '4. Sudah Diambil' },
+                  ].map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setNewStatus(st.id as SuratStatus)}
+                      className={`p-2.5 rounded-lg border text-left text-xs font-semibold transition-colors ${
+                        newStatus === st.id
+                          ? 'bg-[#142B4A] text-white border-[#142B4A]'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1.5">
+                  Catatan untuk Mahasiswi (Opsional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={catatanSekretaris}
+                  onChange={(e) => setCatatanSekretaris(e.target.value)}
+                  placeholder="cth: Surat sudah selesai dicetak. Silakan ambil di kantor DEMA lantai 2."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                />
+              </div>
+
+              {newStatus === 'siap_diambil' && (
+                <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-200 text-emerald-900 text-[11px] leading-relaxed">
+                  <strong>Pemberitahuan Otomatis:</strong> Mahasiswi akan menerima notifikasi:
+                  <span className="italic block mt-0.5 text-emerald-800">
+                    "Surat izin kegiatan eksternal Anda sudah selesai dicetak dan dapat diambil di Kantor Dewan Mahasiswa."
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveSuratModal(null)}
+                className="px-3.5 py-1.5 text-xs text-slate-600 hover:text-slate-900 font-semibold"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveStatus}
+                className="px-4 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white font-semibold text-xs rounded-lg transition-colors"
+              >
+                Simpan Status
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
