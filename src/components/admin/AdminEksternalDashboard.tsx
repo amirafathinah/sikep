@@ -24,25 +24,18 @@ export const AdminEksternalDashboard: React.FC = () => {
     openAkpamModal,
   } = useApp();
 
-  const [adminView, setAdminView] = useState<'overview' | 'pengajuan' | 'laporan' | 'belum_lapor' | 'arsip'>(
+  const currentView: 'overview' | 'pengajuan' | 'laporan' | 'belum_lapor' | 'monitoring' | 'arsip' =
     activeTab === 'verifikasi_pengajuan'
       ? 'pengajuan'
       : activeTab === 'verifikasi_laporan'
       ? 'laporan'
       : activeTab === 'belum_lapor'
       ? 'belum_lapor'
+      : activeTab === 'monitoring'
+      ? 'monitoring'
       : activeTab === 'arsip_prestasi'
       ? 'arsip'
-      : 'overview'
-  );
-
-  React.useEffect(() => {
-    if (activeTab === 'verifikasi_pengajuan') setAdminView('pengajuan');
-    else if (activeTab === 'verifikasi_laporan') setAdminView('laporan');
-    else if (activeTab === 'belum_lapor') setAdminView('belum_lapor');
-    else if (activeTab === 'arsip_prestasi') setAdminView('arsip');
-    else if (activeTab === 'dashboard' || activeTab === 'monitoring') setAdminView('overview');
-  }, [activeTab]);
+      : 'overview';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProdi, setSelectedProdi] = useState('all');
@@ -181,76 +174,56 @@ export const AdminEksternalDashboard: React.FC = () => {
     }, 3000);
   };
 
+  const pageHeaderMap: Record<typeof currentView, { title: string; subtitle: string }> = {
+    overview: {
+      title: 'Dashboard & Statistik Kegiatan Eksternal',
+      subtitle: 'Ringkasan pengajuan, pelaporan, dan capaian OSOC seluruh program studi.',
+    },
+    pengajuan: {
+      title: 'Verifikasi Pengajuan Kegiatan',
+      subtitle:
+        pengajuanMenunggu > 0
+          ? `${pengajuanMenunggu} pengajuan menunggu peninjauan dan persetujuan.`
+          : 'Semua pengajuan kegiatan telah ditinjau.',
+    },
+    laporan: {
+      title: 'Verifikasi Laporan Kegiatan',
+      subtitle: 'Periksa berkas LPJ dan dokumentasi UPP sebelum menerbitkan bukti AKPAM individual.',
+    },
+    belum_lapor: {
+      title: 'Mahasiswi Belum Melapor',
+      subtitle:
+        totalBelumLapor > 0
+          ? `${totalBelumLapor} kegiatan yang sudah disetujui belum memiliki laporan pasca kegiatan.`
+          : 'Tidak ada tunggakan laporan kegiatan saat ini.',
+    },
+    monitoring: {
+      title: 'Monitoring Mahasiswi',
+      subtitle: 'Pantau status pengajuan, surat izin, dan pelaporan seluruh program studi.',
+    },
+    arsip: {
+      title: 'Arsip Prestasi & OSOC',
+      subtitle: 'Dokumentasi kegiatan terverifikasi lengkap dengan nomor registrasi bukti AKPAM.',
+    },
+  };
+
+  const activeHeader = pageHeaderMap[currentView];
+
   return (
     <div className="space-y-7">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold text-[#3977B8]">
-            Bagian Eksternal DEMA UNIDA Gontor
-          </p>
-          <h2 className="text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
-            Administrasi & Statistik Kegiatan Eksternal
-          </h2>
-        </div>
-
-        {/* Segmented Tabs */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-medium overflow-x-auto">
-          <button
-            onClick={() => setAdminView('overview')}
-            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap ${
-              adminView === 'overview'
-                ? 'bg-white text-slate-900 shadow-2xs font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Statistik & Grafik
-          </button>
-          <button
-            onClick={() => setAdminView('pengajuan')}
-            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap ${
-              adminView === 'pengajuan'
-                ? 'bg-[#142B4A] text-white font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Verifikasi Pengajuan {pengajuanMenunggu > 0 ? `(${pengajuanMenunggu})` : ''}
-          </button>
-          <button
-            onClick={() => setAdminView('laporan')}
-            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap ${
-              adminView === 'laporan'
-                ? 'bg-emerald-700 text-white font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Verifikasi Laporan
-          </button>
-          <button
-            onClick={() => setAdminView('belum_lapor')}
-            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap ${
-              adminView === 'belum_lapor'
-                ? 'bg-rose-700 text-white font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Belum Melapor ({totalBelumLapor})
-          </button>
-          <button
-            onClick={() => setAdminView('arsip')}
-            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap ${
-              adminView === 'arsip'
-                ? 'bg-[#3977B8] text-white font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Arsip Prestasi
-          </button>
-        </div>
+      <div className="pb-4 border-b border-slate-200/80">
+        <p className="text-xs font-semibold text-[#3977B8]">
+          Bagian Eksternal DEMA UNIDA Gontor
+        </p>
+        <h2 className="text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
+          {activeHeader.title}
+        </h2>
+        <p className="text-xs text-slate-500 mt-1">{activeHeader.subtitle}</p>
       </div>
 
       {/* 1. OVERVIEW */}
-      {adminView === 'overview' && (
+      {currentView === 'overview' && (
         <div className="space-y-7">
           {/* 5 KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -484,8 +457,11 @@ export const AdminEksternalDashboard: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+      )}
 
-          {/* Monitoring Table */}
+      {/* 1B. MONITORING MAHASISWI */}
+      {currentView === 'monitoring' && (
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
@@ -633,11 +609,10 @@ export const AdminEksternalDashboard: React.FC = () => {
               </table>
             </div>
           </div>
-        </div>
       )}
 
       {/* 2. VERIFIKASI PENGAJUAN */}
-      {adminView === 'pengajuan' && (
+      {currentView === 'pengajuan' && (
         <div className="space-y-5">
           {pengajuanList.map((keg) => (
             <div
@@ -738,7 +713,7 @@ export const AdminEksternalDashboard: React.FC = () => {
       )}
 
       {/* 3. VERIFIKASI LAPORAN */}
-      {adminView === 'laporan' && (
+      {currentView === 'laporan' && (
         <div className="space-y-5">
           {pengajuanList
             .filter((p) => p.laporan)
@@ -840,7 +815,7 @@ export const AdminEksternalDashboard: React.FC = () => {
       )}
 
       {/* 4. BELUM MELAPOR */}
-      {adminView === 'belum_lapor' && (
+      {currentView === 'belum_lapor' && (
         <div className="space-y-4">
           {belumLaporList.map((keg) => (
             <div
@@ -883,7 +858,7 @@ export const AdminEksternalDashboard: React.FC = () => {
       )}
 
       {/* 5. ARSIP PRESTASI */}
-      {adminView === 'arsip' && (
+      {currentView === 'arsip' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {pengajuanList
             .filter((p) => p.laporan && p.laporan.status === 'disetujui')
