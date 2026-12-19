@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { UserRole } from '../types';
 import {
   Bell,
@@ -29,6 +30,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
     resetAllData,
     scenarioBanner,
   } = useApp();
+  const { isAuthenticated, isDemoMode, profile } = useAuth();
+  const canSwitchRole = !isAuthenticated || isDemoMode || profile?.role === 'super_admin';
 
   const [openMenu, setOpenMenu] = useState<'none' | 'demo' | 'role' | 'notif'>('none');
   const navRef = useRef<HTMLDivElement>(null);
@@ -179,20 +182,27 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
               )}
             </div>
 
-            {/* Role Switcher */}
+            {/* Role Switcher (editable in Demo Mode or for Super Admin) */}
             <div className="relative">
-              <button
-                onClick={() => setOpenMenu(openMenu === 'role' ? 'none' : 'role')}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs text-slate-800 transition-colors whitespace-nowrap"
-              >
-                <Shield className="w-3.5 h-3.5 text-[#142B4A]" />
-                <span className="font-semibold text-[#142B4A]">
-                  {roleLabels[role].label}
-                </span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-              </button>
+              {canSwitchRole ? (
+                <button
+                  onClick={() => setOpenMenu(openMenu === 'role' ? 'none' : 'role')}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs text-slate-800 transition-colors whitespace-nowrap"
+                >
+                  <Shield className="w-3.5 h-3.5 text-[#142B4A]" />
+                  <span className="font-semibold text-[#142B4A]">
+                    {roleLabels[role].label}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                </button>
+              ) : (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#142B4A] whitespace-nowrap">
+                  <Shield className="w-3.5 h-3.5 text-[#142B4A]" />
+                  <span className="font-semibold">{roleLabels[role].label}</span>
+                </div>
+              )}
 
-              {openMenu === 'role' && (
+              {canSwitchRole && openMenu === 'role' && (
                 <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50">
                   <div className="px-4 py-2 border-b border-slate-100">
                     <p className="text-xs font-semibold text-slate-900">Ganti Role Pengguna</p>
