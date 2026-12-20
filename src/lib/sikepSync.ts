@@ -123,6 +123,58 @@ export async function upsertRemotePengajuan(
   }
 }
 
+/**
+ * Updates an existing pengajuan row via SQL UPDATE (not UPSERT) so PostgreSQL
+ * evaluates only the UPDATE RLS policy and preserves the original owner_id.
+ * If the row does not exist remotely yet and fallbackOwnerId is supplied, inserts it.
+ */
+export async function updateRemotePengajuan(
+  item: PengajuanKegiatan,
+  fallbackOwnerId?: string | null
+): Promise<SyncResult<null>> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { data: null, error: null };
+  }
+
+  try {
+    const memberNims = Array.from(
+      new Set([
+        item.pengaju.nim,
+        ...(item.anggota || []).map((m) => m.nim),
+      ].filter(Boolean))
+    );
+
+    const updateFields = {
+      owner_nim: item.pengaju.nim,
+      member_nims: memberNims,
+      status: item.status,
+      payload: item,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data, error } = await supabase
+      .from(PENGAJUAN_SYNC_TABLE)
+      .update(updateFields)
+      .eq('id', item.id)
+      .select('id');
+
+    if (error) {
+      const info = classifySyncError(error);
+      return { data: null, error: info.message, missingTable: info.missingTable };
+    }
+
+    // Row was never inserted remotely yet — insert it with owner_id
+    if ((!data || data.length === 0) && fallbackOwnerId) {
+      return upsertRemotePengajuan(item, fallbackOwnerId);
+    }
+
+    return { data: null, error: null };
+  } catch (err) {
+    const info = classifySyncError(err);
+    return { data: null, error: info.message, missingTable: info.missingTable };
+  }
+}
+
 export async function fetchRemoteNotifications(): Promise<SyncResult<NotificationItem[]>> {
   if (!isSupabaseConfigured || !supabase) {
     return { data: [], error: null };

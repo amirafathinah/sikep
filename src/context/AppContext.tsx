@@ -22,6 +22,7 @@ import { useAuth } from './AuthContext';
 import {
   fetchRemotePengajuan,
   upsertRemotePengajuan,
+  updateRemotePengajuan,
   fetchRemoteNotifications,
   insertRemoteNotification,
   markRemoteNotificationRead,
@@ -383,8 +384,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setPengajuanList((prev) => prev.map((item) => (item.id === id ? updatedItem : item)));
 
     if (isAuthenticated && isSupabaseConfigured) {
-      void upsertRemotePengajuan(updatedItem).then((res) => {
+      void updateRemotePengajuan(updatedItem).then((res) => {
         if (res.error) setSyncError(res.error);
+        else setSyncError(null);
       });
     }
 
@@ -463,8 +465,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
 
     if (isAuthenticated && isSupabaseConfigured) {
-      void upsertRemotePengajuan(updatedItem).then((res) => {
+      void updateRemotePengajuan(updatedItem, user?.id).then((res) => {
         if (res.error) setSyncError(res.error);
+        else setSyncError(null);
       });
     }
 
@@ -538,8 +541,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
 
     if (isAuthenticated && isSupabaseConfigured) {
-      void upsertRemotePengajuan(updatedItem).then((res) => {
+      void updateRemotePengajuan(updatedItem).then((res) => {
         if (res.error) setSyncError(res.error);
+        else setSyncError(null);
       });
     }
 
@@ -618,8 +622,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
 
     if (isAuthenticated && isSupabaseConfigured) {
-      void upsertRemotePengajuan(updatedItem).then((res) => {
+      void updateRemotePengajuan(updatedItem, user?.id).then((res) => {
         if (res.error) setSyncError(res.error);
+        else setSyncError(null);
       });
     }
 
@@ -690,8 +695,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
 
     if (isAuthenticated && isSupabaseConfigured) {
-      void upsertRemotePengajuan(updatedItem).then((res) => {
+      void updateRemotePengajuan(updatedItem).then((res) => {
         if (res.error) setSyncError(res.error);
+        else setSyncError(null);
       });
     }
 
