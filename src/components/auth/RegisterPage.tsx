@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { PRODI_LIST } from '../../data/mockData';
+import campusBanner from '../../assets/images/campus_unida_banner_1793507892989.jpg';
 import {
   User,
   Mail,
@@ -142,7 +143,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
       {/* Soft Luminous Campus Backdrop */}
       <div className="absolute inset-0 pointer-events-none">
         <img
-          src="/src/assets/images/campus_unida_banner_1793507892989.jpg"
+          src={campusBanner}
           alt="Kampus Universitas Darussalam Gontor"
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover scale-105 opacity-28 blur-[3px]"

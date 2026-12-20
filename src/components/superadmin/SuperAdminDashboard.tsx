@@ -278,7 +278,7 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Menteri Hubungan Eksternal</label>
+                <label className="block text-slate-700 font-bold mb-1">Ketua PSDM Eksternal DEMA</label>
                 <input
                   type="text"
                   value={configData.namaMenteriEksternal}

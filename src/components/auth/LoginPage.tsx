@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import type { UserRole } from '../../types';
+import campusBanner from '../../assets/images/campus_unida_banner_1793507892989.jpg';
 import {
   Shield,
   FileCheck2,
@@ -30,7 +31,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onNavigateRegister,
 }) => {
   const { setRole } = useApp();
-  const { isSupabaseConfigured, signIn, signInWithGoogle, enterDemoMode } = useAuth();
+  const {
+    isSupabaseConfigured,
+    signIn,
+    signInWithGoogle,
+    enterDemoMode,
+    sessionExpiredMessage,
+    clearSessionExpiredMessage,
+  } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -64,6 +72,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    clearSessionExpiredMessage();
 
     if (!validate()) return;
 
@@ -81,6 +90,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   const handleGoogleLogin = async () => {
     setAuthError(null);
+    clearSessionExpiredMessage();
     if (!isSupabaseConfigured) {
       handleDemoLogin('mahasiswa');
       return;
@@ -122,7 +132,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       {/* Soft Luminous Campus Backdrop */}
       <div className="absolute inset-0 pointer-events-none">
         <img
-          src="/src/assets/images/campus_unida_banner_1793507892989.jpg"
+          src={campusBanner}
           alt="Kampus Universitas Darussalam Gontor"
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover scale-105 opacity-30 blur-[3px]"
@@ -224,6 +234,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     Tambahkan <span className="font-mono font-semibold">VITE_SUPABASE_URL</span> dan{' '}
                     <span className="font-mono font-semibold">VITE_SUPABASE_ANON_KEY</span> untuk mengaktifkan autentikasi asli.
                   </p>
+                </div>
+              )}
+
+              {sessionExpiredMessage && !authError && (
+                <div
+                  role="status"
+                  className="p-3 bg-amber-50/90 border border-amber-200/80 rounded-2xl text-xs text-amber-900 flex items-start gap-2.5"
+                >
+                  <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{sessionExpiredMessage}</span>
                 </div>
               )}
 

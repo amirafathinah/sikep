@@ -148,7 +148,7 @@ export const DEFAULT_CONFIG: SystemConfig = {
   hpRuleMax6: 2,
   hpRuleMax10: 3,
   namaKetuaDema: 'Nadia Khairunnisa',
-  namaMenteriEksternal: 'Salma Nurul Izzah',
+  namaMenteriEksternal: 'Sarah Syalwa',
   namaSekretarisDema: 'Alya Putri Wardani',
 };
 

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, mapSupabaseAuthError } from '../lib/supabase';
 import type { UserRole, KategoriMahasiswa } from '../types';
@@ -46,6 +46,9 @@ interface AuthContextType {
   isSupabaseConfigured: boolean;
   isAuthenticated: boolean;
   isDemoMode: boolean;
+  sessionIdleMinutes: number;
+  sessionExpiredMessage: string | null;
+  clearSessionExpiredMessage: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (payload: RegisterPayload) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
   signInWithGoogle: () => Promise<{ error: string | null }>;
@@ -60,6 +63,42 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const DEMO_MODE_KEY = 'SIKEP_DEMO_MODE';
+const LAST_ACTIVITY_KEY = 'SIKEP_LAST_ACTIVITY_AT';
+
+const parsedIdleMinutes = Number(import.meta.env.VITE_SESSION_IDLE_MINUTES);
+const SESSION_IDLE_MINUTES =
+  Number.isFinite(parsedIdleMinutes) && parsedIdleMinutes >= 1
+    ? Math.floor(parsedIdleMinutes)
+    : 30;
+const SESSION_IDLE_MS = SESSION_IDLE_MINUTES * 60 * 1000;
+const ACTIVITY_THROTTLE_MS = 15 * 1000;
+const SESSION_CHECK_INTERVAL_MS = 30 * 1000;
+
+function readLastActivity(): number {
+  try {
+    const raw = localStorage.getItem(LAST_ACTIVITY_KEY);
+    const num = Number(raw);
+    return Number.isFinite(num) && num > 0 ? num : Date.now();
+  } catch {
+    return Date.now();
+  }
+}
+
+function writeLastActivity(ts: number): void {
+  try {
+    localStorage.setItem(LAST_ACTIVITY_KEY, String(ts));
+  } catch {
+    // ignore
+  }
+}
+
+function clearLastActivity(): void {
+  try {
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -67,6 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [sessionExpiredMessage, setSessionExpiredMessage] = useState<string | null>(null);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem(DEMO_MODE_KEY) === 'true';
@@ -74,6 +114,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
   });
+  const isExpiringRef = useRef<boolean>(false);
+  const lastWriteRef = useRef<number>(0);
+
+  const clearSessionExpiredMessage = useCallback(() => {
+    setSessionExpiredMessage(null);
+  }, []);
 
   const fetchProfile = useCallback(async (userId: string) => {
     if (!supabase) return null;
@@ -219,6 +265,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) {
         return { error: mapSupabaseAuthError(error) };
       }
+      setSessionExpiredMessage(null);
+      writeLastActivity(Date.now());
       return { error: null };
     } catch (err) {
       return { error: mapSupabaseAuthError(err) };
@@ -272,13 +320,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) {
         return { error: mapSupabaseAuthError(error) };
       }
+      setSessionExpiredMessage(null);
+      writeLastActivity(Date.now());
       return { error: null };
     } catch (err) {
       return { error: mapSupabaseAuthError(err) };
     }
   };
 
-  const signOut = async () => {
+  const signOut = useCallback(async (expiredReason?: string) => {
     if (supabase && session) {
       await supabase.auth.signOut();
     }
@@ -287,12 +337,93 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
     setProfileError(null);
     setIsDemoMode(false);
+    setSessionExpiredMessage(expiredReason ?? null);
+    clearLastActivity();
     try {
       localStorage.removeItem(DEMO_MODE_KEY);
     } catch {
       // ignore
     }
-  };
+  }, [session]);
+
+  // Pantau batas waktu JWT (exp) dan batas waktu tidak aktif (idle timeout)
+  useEffect(() => {
+    if (!user || !session) return;
+
+    // Pastikan timestamp awal selalu ada saat sesi aktif dimulai
+    if (!localStorage.getItem(LAST_ACTIVITY_KEY)) {
+      const now = Date.now();
+      writeLastActivity(now);
+      lastWriteRef.current = now;
+    }
+
+    const recordActivity = () => {
+      const now = Date.now();
+      if (now - lastWriteRef.current < ACTIVITY_THROTTLE_MS) return;
+      lastWriteRef.current = now;
+      writeLastActivity(now);
+    };
+
+    const enforceSessionTimeout = async () => {
+      if (isExpiringRef.current) return;
+
+      const now = Date.now();
+      const lastActivity = readLastActivity();
+      if (now - lastActivity >= SESSION_IDLE_MS) {
+        isExpiringRef.current = true;
+        try {
+          await signOut(
+            `Sesi Anda telah berakhir karena tidak ada aktivitas selama ${SESSION_IDLE_MINUTES} menit. Silakan masuk kembali.`
+          );
+        } finally {
+          isExpiringRef.current = false;
+        }
+        return;
+      }
+
+      if (session.expires_at && session.expires_at * 1000 <= now) {
+        if (!supabase) return;
+        const { data } = await supabase.auth.getSession();
+        const freshSession = data.session;
+        if (!freshSession || (freshSession.expires_at && freshSession.expires_at * 1000 <= Date.now())) {
+          isExpiringRef.current = true;
+          try {
+            await signOut('Sesi token (JWT) Anda telah berakhir. Silakan masuk kembali.');
+          } finally {
+            isExpiringRef.current = false;
+          }
+        }
+      }
+    };
+
+    const activityEvents: (keyof WindowEventMap)[] = [
+      'pointerdown',
+      'keydown',
+      'scroll',
+      'mousemove',
+      'touchstart',
+    ];
+    activityEvents.forEach((evt) => window.addEventListener(evt, recordActivity, { passive: true }));
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void enforceSessionTimeout();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const timer = window.setInterval(() => {
+      void enforceSessionTimeout();
+    }, SESSION_CHECK_INTERVAL_MS);
+
+    void enforceSessionTimeout();
+
+    return () => {
+      activityEvents.forEach((evt) => window.removeEventListener(evt, recordActivity));
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(timer);
+    };
+  }, [user, session, signOut]);
 
   const enterDemoMode = () => {
     setIsDemoMode(true);
@@ -391,6 +522,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isSupabaseConfigured,
         isAuthenticated,
         isDemoMode,
+        sessionIdleMinutes: SESSION_IDLE_MINUTES,
+        sessionExpiredMessage,
+        clearSessionExpiredMessage,
         signIn,
         signUp,
         signInWithGoogle,

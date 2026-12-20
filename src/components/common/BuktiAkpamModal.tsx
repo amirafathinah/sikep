@@ -12,6 +12,7 @@ import {
   User,
 } from 'lucide-react';
 import { Mahasiswa } from '../../types';
+import capDemaEksternal from '../../assets/images/cap_dema_eksternal_1793507892748.jpg';
 
 export const BuktiAkpamModal: React.FC = () => {
   const { activeAkpamModal, closeAkpamModal, systemConfig } = useApp();
@@ -129,10 +130,10 @@ export const BuktiAkpamModal: React.FC = () => {
                     UNIVERSITAS DARUSSALAM GONTOR
                   </h1>
                   <h3 className="text-xs sm:text-sm font-semibold tracking-normal text-slate-800 font-sans">
-                    KEMENTERIAN LUAR NEGERI · BAGIAN EKSTERNAL
+                    DEWAN MAHASISWI - PSDM EKSTERNAL
                   </h3>
                   <p className="text-[10px] text-slate-600 font-sans mt-0.5">
-                    Kampus Pusat: Jl. Raya Siman Km. 6, Siman, Ponorogo, Jawa Timur 63471 | Email: dema@unida.gontor.ac.id
+                    Kampus Pusat: Jl. Raya Siman Km. 6, Mantingan, Ngawi, Jawa Timur 63471 | Email: dema@unida.gontor.ac.id
                   </p>
                 </div>
               </div>
@@ -227,7 +228,7 @@ export const BuktiAkpamModal: React.FC = () => {
 
               {/* Penutup */}
               <p className="text-xs sm:text-sm leading-relaxed text-justify mt-4 mb-8">
-                Demikian surat keterangan pelaporan ini diterbitkan secara sah oleh Dewan Mahasiswa Universitas Darussalam Gontor untuk dapat dipergunakan sebagai <strong>bukti kelengkapan pengajuan Poin Angka Kredit Prestasi dan Aktivitas Mahasiswa (AKPAM)</strong> sesuai ketentuan yang berlaku.
+                Demikian surat keterangan pelaporan ini diterbitkan secara sah oleh Dewan Mahasiswa Universitas Darussalam Gontor untuk dapat dipergunakan sebagai <strong>bukti kelengkapan pengajuan Poin Angka Kredit Penunjang Akademik Mahasiswa (AKPAM)</strong> sesuai ketentuan yang berlaku.
               </p>
 
               {/* Tanda Tangan & Cap Stempel */}
@@ -245,7 +246,7 @@ export const BuktiAkpamModal: React.FC = () => {
 
                 {/* Stempel & Pengesahan */}
                 <div className="text-center relative">
-                  <p className="text-slate-700">Siman, Ponorogo, {tanggalVerifikasi}</p>
+                  <p className="text-slate-700">Mantingan, Ngawi, {tanggalVerifikasi}</p>
                   <p className="font-bold text-slate-900 mt-1">
                     Bagian Eksternal DEMA UNIDA Gontor
                   </p>
@@ -253,7 +254,7 @@ export const BuktiAkpamModal: React.FC = () => {
                   {/* Stamp Overlay */}
                   <div className="relative h-24 flex items-center justify-center my-1">
                     <img
-                      src="/src/assets/images/cap_dema_eksternal_1793507892748.jpg"
+                      src={capDemaEksternal}
                       alt="Cap Eksternal DEMA"
                       referrerPolicy="no-referrer"
                       className="w-24 h-24 object-contain opacity-85 rotate-[-5deg] mix-blend-multiply"
@@ -267,7 +268,7 @@ export const BuktiAkpamModal: React.FC = () => {
                     {systemConfig.namaMenteriEksternal}
                   </p>
                   <p className="text-[11px] text-slate-600">
-                    Menteri Hubungan Eksternal DEMA
+                    Ketua PSDM Eksternal DEMA
                   </p>
                 </div>
               </div>
