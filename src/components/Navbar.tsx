@@ -79,13 +79,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onRequestLogout
         <div className="flex items-center justify-between h-16 gap-4">
           {/* Left: Mobile Menu + Brand Wordmark */}
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={onToggleSidebar}
-              className="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:text-[#0E5A7F] hover:bg-[#EBF7F9]"
-              aria-label="Toggle Navigation"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+            {role !== 'sekretaris' && (
+              <button
+                onClick={onToggleSidebar}
+                className="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:text-[#0E5A7F] hover:bg-[#EBF7F9]"
+                aria-label="Toggle Navigation"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+            )}
 
             <div className="flex items-center gap-3 min-w-0">
               <img

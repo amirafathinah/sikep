@@ -297,7 +297,9 @@ function MainApp() {
 
       {/* Main Workspace Layout */}
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
-        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        {role !== 'sekretaris' && (
+          <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        )}
 
         <main className="flex-1 p-5 sm:p-7 lg:p-8 min-w-0 space-y-5">
           {isAuthenticated && profileError && (
