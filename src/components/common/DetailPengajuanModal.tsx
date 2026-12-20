@@ -223,6 +223,58 @@ export const DetailPengajuanModal: React.FC = () => {
             </div>
           )}
 
+          {/* Dokumen Laporan (LPJ & UPP) */}
+          {keg.laporan && (
+            <div className="space-y-2.5">
+              <h4 className="font-bold text-slate-900 text-sm border-b border-slate-100 pb-1">
+                Berkas Laporan Kegiatan (LPJ & UPP)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {[
+                  { label: 'Surat Keterangan', file: keg.laporan.suratIzinPenyelenggara },
+                  { label: 'Pindaian LPJ Lengkap', file: keg.laporan.scanLpj },
+                  { label: 'Foto Dokumentasi UPP', file: keg.laporan.fotoUpp },
+                ].map(({ label, file }) => (
+                  <div
+                    key={label}
+                    className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-bold block text-slate-800">{label}</span>
+                      <span className="text-[10px] text-slate-500 font-mono block truncate">
+                        {file.name}
+                      </span>
+                    </div>
+                    {isOpenableDocumentUrl(file.url) ? (
+                      <a
+                        href={file.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0E5A7F] bg-[#EBF7F9] hover:bg-[#d7eff3] px-2 py-1 rounded-md shrink-0 transition-colors"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>Buka</span>
+                      </a>
+                    ) : (
+                      <span className="text-[10px] text-slate-400 shrink-0">—</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {/^https?:\/\//i.test(keg.laporan.urlLamanPenyelenggara?.trim() || '') && (
+                <a
+                  href={keg.laporan.urlLamanPenyelenggara.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0E5A7F] hover:underline"
+                >
+                  <ExternalLink className="w-3 h-3 text-[#16A3B2]" />
+                  <span>{keg.laporan.urlLamanPenyelenggara}</span>
+                </a>
+              )}
+            </div>
+          )}
+
           {/* Timeline Riwayat */}
           <div className="space-y-3">
             <h4 className="font-bold text-slate-900 text-sm border-b border-slate-100 pb-1">

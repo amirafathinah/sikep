@@ -9,8 +9,12 @@ import {
   Send,
   BarChart,
   PieChart,
+  ExternalLink,
+  FileText,
+  Globe,
 } from 'lucide-react';
 import { PengajuanKegiatan } from '../../types';
+import { isOpenableDocumentUrl } from '../../lib/storage';
 
 export const AdminEksternalDashboard: React.FC = () => {
   const {
@@ -715,102 +719,159 @@ export const AdminEksternalDashboard: React.FC = () => {
       {/* 3. VERIFIKASI LAPORAN */}
       {currentView === 'laporan' && (
         <div className="space-y-5">
-          {pengajuanList
-            .filter((p) => p.laporan)
-            .map((keg) => {
-              const lap = keg.laporan!;
-              return (
-                <div
-                  key={keg.id}
-                  className="bg-white p-6 rounded-xl border border-slate-200 space-y-4"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <span className="font-mono font-semibold text-slate-800">{keg.noRegistrasi}</span>
-                      <span>·</span>
-                      <span>Dilaporkan {lap.tanggalLapor}</span>
-                    </div>
+          {pengajuanList.filter((p) => p.laporan).length === 0 ? (
+            <div className="bg-white p-10 rounded-xl border border-slate-200 text-center text-xs text-slate-400">
+              Belum ada laporan kegiatan yang masuk untuk diverifikasi.
+            </div>
+          ) : (
+            pengajuanList
+              .filter((p) => p.laporan)
+              .map((keg) => {
+                const lap = keg.laporan!;
+                const hasSafeWebUrl =
+                  /^https?:\/\//i.test(lap.urlLamanPenyelenggara?.trim() || '');
+                const reportFiles = [
+                  { label: 'Surat Keterangan', file: lap.suratIzinPenyelenggara },
+                  { label: 'Scan LPJ', file: lap.scanLpj },
+                  { label: 'Foto UPP', file: lap.fotoUpp },
+                ];
+                return (
+                  <div
+                    key={keg.id}
+                    className="bg-white p-6 rounded-xl border border-slate-200 space-y-4"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                      <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <span className="font-mono font-semibold text-slate-800">{keg.noRegistrasi}</span>
+                        <span>·</span>
+                        <span>Dilaporkan {lap.tanggalLapor}</span>
+                      </div>
 
-                    <span
-                      className={`text-xs font-semibold ${
-                        lap.status === 'disetujui'
-                          ? 'text-emerald-700'
+                      <span
+                        className={`text-xs font-semibold ${
+                          lap.status === 'disetujui'
+                            ? 'text-emerald-700'
+                            : lap.status === 'menunggu_verifikasi'
+                            ? 'text-amber-700'
+                            : 'text-rose-700'
+                        }`}
+                      >
+                        {lap.status === 'disetujui'
+                          ? 'Disetujui'
                           : lap.status === 'menunggu_verifikasi'
-                          ? 'text-amber-700'
-                          : 'text-rose-700'
-                      }`}
-                    >
-                      {lap.status === 'disetujui'
-                        ? 'Disetujui'
-                        : lap.status === 'menunggu_verifikasi'
-                        ? 'Menunggu Verifikasi'
-                        : 'Perlu Revisi'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
-                    <div className="md:col-span-2 space-y-2">
-                      <h3 className="font-bold text-base text-slate-900">{keg.namaKegiatan}</h3>
-                      {lap.prestasiCapaian && (
-                        <p className="text-emerald-700 font-semibold">
-                          Capaian: {lap.prestasiCapaian}
-                        </p>
-                      )}
-                      <p className="text-slate-600">
-                        Pelaksanaan: <span className="font-medium text-slate-800">{lap.pelaksanaan}</span> ({lap.tanggalMulai} s/d {lap.tanggalSelesai})
-                      </p>
-                      <p className="text-slate-500">
-                        Peserta ({keg.anggota.length} Mahasiswi): {keg.anggota.map((m) => m.nama).join(', ')}
-                      </p>
-                    </div>
-
-                    <div className="md:border-l md:border-slate-100 md:pl-6 space-y-1.5 text-[11px] font-mono text-slate-600">
-                      <span className="font-sans font-semibold text-slate-800 block text-xs mb-1">
-                        Berkas LPJ & UPP
+                          ? 'Menunggu Verifikasi'
+                          : 'Perlu Revisi'}
                       </span>
-                      <div className="truncate">✓ {lap.scanLpj.name}</div>
-                      <div className="truncate">✓ {lap.fotoUpp.name}</div>
-                      <div className="truncate">✓ {lap.suratIzinPenyelenggara.name}</div>
-                      {lap.nomorVerifikasiAkpam && (
-                        <div className="pt-2 text-emerald-700 font-semibold">
-                          No. AKPAM: {lap.nomorVerifikasiAkpam}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      {lap.status === 'disetujui' && (
-                        <button
-                          onClick={() => openAkpamModal(keg)}
-                          className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs transition-colors inline-flex items-center gap-1.5"
-                        >
-                          <Award className="w-3.5 h-3.5" />
-                          <span>Preview Bukti AKPAM Anggota</span>
-                        </button>
-                      )}
                     </div>
 
-                    <div>
-                      {lap.status !== 'disetujui' ? (
-                        <button
-                          onClick={() => handleOpenReview(keg, 'laporan')}
-                          className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg transition-colors"
-                        >
-                          Tinjau & Setujui Laporan
-                        </button>
-                      ) : (
-                        <span className="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1.5">
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>Laporan Disetujui</span>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
+                      <div className="md:col-span-2 space-y-2">
+                        <h3 className="font-bold text-base text-slate-900">{keg.namaKegiatan}</h3>
+                        {lap.prestasiCapaian && (
+                          <p className="text-emerald-700 font-semibold">
+                            Capaian: {lap.prestasiCapaian}
+                          </p>
+                        )}
+                        <p className="text-slate-600">
+                          Pelaksanaan: <span className="font-medium text-slate-800">{lap.pelaksanaan}</span> ({lap.tanggalMulai} s/d {lap.tanggalSelesai})
+                        </p>
+                        <p className="text-slate-500">
+                          Peserta ({keg.anggota.length} Mahasiswi): {keg.anggota.map((m) => m.nama).join(', ')}
+                        </p>
+                        {hasSafeWebUrl && (
+                          <a
+                            href={lap.urlLamanPenyelenggara.trim()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0E5A7F] hover:underline"
+                          >
+                            <Globe className="w-3.5 h-3.5 text-[#16A3B2]" />
+                            <span className="truncate max-w-md">{lap.urlLamanPenyelenggara}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="md:border-l md:border-slate-100 md:pl-6 space-y-2 text-[11px]">
+                        <span className="font-sans font-semibold text-slate-800 block text-xs">
+                          Berkas LPJ & UPP
                         </span>
-                      )}
+                        {reportFiles.map(({ label, file }) => (
+                          <div
+                            key={label}
+                            className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5"
+                          >
+                            <div className="min-w-0">
+                              <span className="block font-semibold text-slate-700">{label}</span>
+                              <span className="block font-mono text-[10px] text-slate-500 truncate">
+                                {file.name}
+                              </span>
+                            </div>
+                            {isOpenableDocumentUrl(file.url) ? (
+                              <a
+                                href={file.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#EBF7F9] hover:bg-[#d7eff3] text-[#0E5A7F] font-semibold shrink-0 transition-colors"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>Buka</span>
+                              </a>
+                            ) : (
+                              <span className="text-[10px] text-slate-400 shrink-0">—</span>
+                            )}
+                          </div>
+                        ))}
+                        {lap.nomorVerifikasiAkpam && (
+                          <div className="pt-1 text-emerald-700 font-semibold font-mono">
+                            No. AKPAM: {lap.nomorVerifikasiAkpam}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openDetailModal(keg)}
+                          className="px-3 py-2 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg font-semibold text-xs transition-colors inline-flex items-center gap-1.5"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Periksa Detail & Timeline</span>
+                        </button>
+
+                        {lap.status === 'disetujui' && (
+                          <button
+                            onClick={() => openAkpamModal(keg)}
+                            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs transition-colors inline-flex items-center gap-1.5"
+                          >
+                            <Award className="w-3.5 h-3.5" />
+                            <span>Preview Bukti AKPAM Anggota</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div>
+                        {lap.status !== 'disetujui' ? (
+                          <button
+                            onClick={() => handleOpenReview(keg, 'laporan')}
+                            className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg transition-colors"
+                          >
+                            Tinjau & Setujui Laporan
+                          </button>
+                        ) : (
+                          <span className="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1.5">
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>Laporan Disetujui</span>
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+          )}
         </div>
       )}
 
@@ -911,8 +972,8 @@ export const AdminEksternalDashboard: React.FC = () => {
       {/* MODAL TINJAU */}
       {showConfirmModal && reviewModalKeg && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
               <h4 className="font-bold text-slate-900 text-sm">
                 {reviewActionType === 'pengajuan'
                   ? 'Verifikasi Pengajuan Kegiatan'
@@ -921,18 +982,167 @@ export const AdminEksternalDashboard: React.FC = () => {
               <button
                 onClick={() => setShowConfirmModal(false)}
                 className="text-slate-400 hover:text-slate-600"
+                aria-label="Tutup modal"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs">
+            <div className="p-5 space-y-4 text-xs overflow-y-auto flex-1">
               <div>
                 <p className="font-bold text-slate-900 text-sm">{reviewModalKeg.namaKegiatan}</p>
                 <p className="text-slate-500 mt-1">
                   Pengaju: {reviewModalKeg.pengaju.nama} ({reviewModalKeg.pengaju.nim} · {reviewModalKeg.pengaju.prodi})
                 </p>
               </div>
+
+              {/* Detail & Berkas untuk Review Pengajuan */}
+              {reviewActionType === 'pengajuan' && (
+                <div className="space-y-2">
+                  <span className="font-semibold text-slate-700 block">
+                    Tinjau Berkas Persyaratan Pengajuan
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {[
+                      { label: '1. Surat Tugas Mahasiswa', file: reviewModalKeg.dokumen.suratTugasMahasiswa },
+                      { label: '2. Surat Tugas Dosen', file: reviewModalKeg.dokumen.suratTugasDosen },
+                      { label: '3. Proposal / Rundown', file: reviewModalKeg.dokumen.proposalKegiatan },
+                      { label: '4. SK / LoA Penyelenggara', file: reviewModalKeg.dokumen.skLoa },
+                    ].map(({ label, file }) => (
+                      <div
+                        key={label}
+                        className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-semibold text-slate-800 block text-[11px]">{label}</span>
+                          <span className="font-mono text-[10px] text-slate-500 block truncate">
+                            {file.name}
+                          </span>
+                        </div>
+                        {isOpenableDocumentUrl(file.url) ? (
+                          <a
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#EBF7F9] hover:bg-[#d7eff3] text-[#0E5A7F] font-semibold text-[11px] shrink-0 transition-colors"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span>Buka</span>
+                          </a>
+                        ) : (
+                          <span className="text-[10px] text-slate-400 shrink-0">Tidak tersedia</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Detail & Berkas untuk Review Laporan */}
+              {reviewActionType === 'laporan' && reviewModalKeg.laporan && (
+                <div className="space-y-3">
+                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                        Bentuk & Tanggal Pelaksanaan
+                      </span>
+                      <p className="font-semibold text-slate-800 mt-0.5">
+                        {reviewModalKeg.laporan.pelaksanaan} ({reviewModalKeg.laporan.tanggalMulai} s/d {reviewModalKeg.laporan.tanggalSelesai})
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                        Capaian / Prestasi
+                      </span>
+                      <p className="font-semibold text-emerald-700 mt-0.5">
+                        {reviewModalKeg.laporan.prestasiCapaian || 'Peserta Delegasi'}
+                      </p>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                        URL Laman Resmi / Publikasi
+                      </span>
+                      {/^https?:\/\//i.test(reviewModalKeg.laporan.urlLamanPenyelenggara?.trim() || '') ? (
+                        <a
+                          href={reviewModalKeg.laporan.urlLamanPenyelenggara.trim()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-[#0E5A7F] hover:underline font-medium mt-0.5 break-all"
+                        >
+                          <Globe className="w-3.5 h-3.5 text-[#16A3B2] shrink-0" />
+                          <span>{reviewModalKeg.laporan.urlLamanPenyelenggara}</span>
+                          <ExternalLink className="w-3 h-3 shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="text-slate-500 mt-0.5 block">
+                          {reviewModalKeg.laporan.urlLamanPenyelenggara || '-'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="font-semibold text-slate-700 block">
+                      Tinjau Berkas Laporan (LPJ & UPP)
+                    </span>
+                    {[
+                      { label: '1. Surat Keterangan / Izin Penyelenggara', file: reviewModalKeg.laporan.suratIzinPenyelenggara },
+                      { label: '2. Pindaian LPJ Lengkap', file: reviewModalKeg.laporan.scanLpj },
+                      { label: '3. Foto Dokumentasi UPP', file: reviewModalKeg.laporan.fotoUpp },
+                    ].map(({ label, file }) => {
+                      const isBlob = file.url?.startsWith('blob:');
+                      const isImage =
+                        /\.(jpe?g|png|webp)$/i.test(file.name) &&
+                        /^https?:\/\//i.test(file.url || '');
+                      return (
+                        <div
+                          key={label}
+                          className="p-3 bg-white rounded-xl border border-slate-200 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FileText className="w-4 h-4 text-[#16A3B2] shrink-0" />
+                              <div className="min-w-0">
+                                <span className="font-semibold text-slate-800 block text-[11px]">
+                                  {label}
+                                </span>
+                                <span className="font-mono text-[10px] text-slate-500 block truncate">
+                                  {file.name} {file.size ? `· ${file.size}` : ''}
+                                </span>
+                              </div>
+                            </div>
+                            {isOpenableDocumentUrl(file.url) ? (
+                              <a
+                                href={file.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0E5A7F] hover:bg-[#0A4665] text-white font-semibold text-[11px] shrink-0 transition-colors"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>Buka File</span>
+                              </a>
+                            ) : (
+                              <span className="text-[10px] text-slate-400 shrink-0">Tidak tersedia</span>
+                            )}
+                          </div>
+                          {isBlob && (
+                            <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1">
+                              File ini masih berformat lokal browser pengaju. Buat bucket privat <span className="font-mono font-semibold">dokumen-kegiatan</span> di Supabase Storage agar file bisa dibuka dari akun Admin.
+                            </p>
+                          )}
+                          {isImage && (
+                            <img
+                              src={file.url}
+                              alt={`Pratinjau ${label}`}
+                              className="w-full max-h-48 object-contain rounded-lg border border-slate-200 bg-slate-50"
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="block text-slate-700 font-semibold mb-1.5">
