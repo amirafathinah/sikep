@@ -64,7 +64,7 @@ const ROUTE_METADATA: Record<RoutePath, PageMetadata> = {
 };
 
 function MainApp() {
-  const { role, setRole, setCurrentStudent, activeTab } = useApp();
+  const { role, setRole, setCurrentStudent, activeTab, syncError, refreshSyncData } = useApp();
   const {
     user,
     profile,
@@ -301,6 +301,28 @@ function MainApp() {
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Muat Ulang</span>
+              </button>
+            </div>
+          )}
+          {isAuthenticated && syncError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-amber-950">Sinkronisasi data belum aktif</p>
+                  <p className="mt-0.5 leading-relaxed">{syncError}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refreshSyncData()}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 font-semibold shrink-0 transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Coba Lagi</span>
               </button>
             </div>
           )}

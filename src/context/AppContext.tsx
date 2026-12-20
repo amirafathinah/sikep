@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   UserRole,
   Mahasiswa,
@@ -18,6 +18,15 @@ import {
   INITIAL_NOTIFICATIONS,
   PRODI_LIST,
 } from '../data/mockData';
+import { useAuth } from './AuthContext';
+import {
+  fetchRemotePengajuan,
+  upsertRemotePengajuan,
+  fetchRemoteNotifications,
+  insertRemoteNotification,
+  markRemoteNotificationRead,
+  subscribeSikepRealtime,
+} from '../lib/sikepSync';
 
 interface AppContextType {
   role: UserRole;
@@ -86,6 +95,9 @@ interface AppContextType {
   resetAllData: () => void;
   runScenario: (scenarioNum: number) => void;
   calculateHpLimit: (participantCount: number) => number;
+  syncError: string | null;
+  isSyncing: boolean;
+  refreshSyncData: () => Promise<void>;
 }
 
 const STORAGE_KEY = 'SIKEP_DEMA_STATE_V3';
@@ -93,6 +105,7 @@ const STORAGE_KEY = 'SIKEP_DEMA_STATE_V3';
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const { user, profile, isAuthenticated, isSupabaseConfigured } = useAuth();
   const [role, setRoleState] = useState<UserRole>('mahasiswa');
   const [currentStudent, setCurrentStudent] = useState<Mahasiswa>(CURRENT_STUDENT_DEFAULT);
   const [students] = useState<Mahasiswa[]>(MASTER_MAHASISWA);
@@ -104,6 +117,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeAkpamModal, setActiveAkpamModal] = useState<{ pengajuan: PengajuanKegiatan; selectedMemberNim?: string } | null>(null);
   const [activeDetailModal, setActiveDetailModal] = useState<PengajuanKegiatan | null>(null);
   const [scenarioBanner, setScenarioBanner] = useState<{ title: string; desc: string; number: number } | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const migratedForUserRef = useRef<string | null>(null);
 
   // Load from LocalStorage if available
   const [pengajuanList, setPengajuanList] = useState<PengajuanKegiatan[]>(() => {
@@ -143,6 +159,87 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [notifications]);
 
+  const pengajuanListRef = useRef<PengajuanKegiatan[]>(pengajuanList);
+  useEffect(() => {
+    pengajuanListRef.current = pengajuanList;
+  }, [pengajuanList]);
+
+  const refreshSyncData = useCallback(async () => {
+    if (!isSupabaseConfigured || !isAuthenticated || !user) {
+      setSyncError(null);
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      const [pengRes, notifRes] = await Promise.all([
+        fetchRemotePengajuan(),
+        fetchRemoteNotifications(),
+      ]);
+
+      if (pengRes.error) {
+        setSyncError(pengRes.error);
+        return;
+      }
+
+      setSyncError(null);
+      let remoteItems = pengRes.data || [];
+
+      // One-time safe migration: if student already submitted locally before sync existed, upload their own records to Supabase
+      if (
+        migratedForUserRef.current !== user.id &&
+        profile &&
+        profile.role === 'mahasiswa'
+      ) {
+        migratedForUserRef.current = user.id;
+        const remoteIds = new Set(remoteItems.map((r) => r.id));
+        const localOwned = pengajuanListRef.current.filter(
+          (item) =>
+            !remoteIds.has(item.id) &&
+            ((profile.nim && item.pengaju.nim === profile.nim) ||
+              (profile.email && item.pengaju.email?.toLowerCase() === profile.email.toLowerCase()))
+        );
+
+        if (localOwned.length > 0) {
+          await Promise.all(
+            localOwned.map((item) => upsertRemotePengajuan(item, user.id))
+          );
+          remoteItems = [...localOwned, ...remoteItems];
+        }
+      }
+
+      setPengajuanList(remoteItems);
+
+      if (!notifRes.error && notifRes.data) {
+        setNotifications(notifRes.data);
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [isSupabaseConfigured, isAuthenticated, user, profile]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !isAuthenticated || !user) {
+      setSyncError(null);
+      migratedForUserRef.current = null;
+      return;
+    }
+
+    void refreshSyncData();
+    const unsubscribe = subscribeSikepRealtime(
+      () => {
+        void refreshSyncData();
+      },
+      () => {
+        void fetchRemoteNotifications().then((res) => {
+          if (!res.error && res.data) setNotifications(res.data);
+        });
+      }
+    );
+
+    return () => unsubscribe();
+  }, [isSupabaseConfigured, isAuthenticated, user, refreshSyncData]);
+
   // When role changes, set default tab
   const setRole = (newRole: UserRole) => {
     setRoleState(newRole);
@@ -176,6 +273,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
+    if (isAuthenticated && isSupabaseConfigured) {
+      void markRemoteNotificationRead(id);
+    }
   };
 
   // 1. Submit Pengajuan
@@ -235,6 +335,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
     setNotifications((prev) => [newNotif, ...prev]);
 
+    if (isAuthenticated && isSupabaseConfigured) {
+      void upsertRemotePengajuan(newPengajuan, user?.id).then((res) => {
+        if (res.error) setSyncError(res.error);
+        else setSyncError(null);
+      });
+      void insertRemoteNotification(newNotif);
+    }
+
     return newId;
   };
 
@@ -244,53 +352,58 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     status: PengajuanStatus,
     catatanRevisi?: string
   ) => {
-    setPengajuanList((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
+    const existing = pengajuanListRef.current.find((item) => item.id === id);
+    if (!existing) return;
 
-        let statusText = '';
-        if (status === 'disetujui') statusText = 'Disetujui oleh Bagian Eksternal DEMA.';
-        else if (status === 'perlu_revisi') statusText = `Perlu Revisi: ${catatanRevisi || 'Silakan lengkapi berkas.'}`;
-        else if (status === 'ditolak') statusText = `Pengajuan Ditolak: ${catatanRevisi || 'Tidak memenuhi kriteria perizinan.'}`;
-        else statusText = 'Status pengajuan diperbarui.';
+    let statusText = '';
+    if (status === 'disetujui') statusText = 'Disetujui oleh Bagian PSDM Eksternal DEMA.';
+    else if (status === 'perlu_revisi') statusText = `Perlu Revisi: ${catatanRevisi || 'Silakan lengkapi berkas.'}`;
+    else if (status === 'ditolak') statusText = `Pengajuan Ditolak: ${catatanRevisi || 'Tidak memenuhi kriteria perizinan.'}`;
+    else statusText = 'Status pengajuan diperbarui.';
 
-        const newTimeline = [
-          ...item.timeline.map((t) => ({ ...t, status: 'completed' as const })),
-          {
-            id: `t-${Date.now()}`,
-            title: status === 'disetujui' ? 'Pengajuan Disetujui' : status === 'perlu_revisi' ? 'Catatan Revisi Diberikan' : 'Pengajuan Ditolak',
-            description: statusText,
-            timestamp: 'Hari ini, Baru saja',
-            actor: 'Bagian Eksternal DEMA',
-            status: status === 'ditolak' ? ('rejected' as const) : ('current' as const),
-          },
-        ];
+    const newTimeline = [
+      ...existing.timeline.map((t) => ({ ...t, status: 'completed' as const })),
+      {
+        id: `t-${Date.now()}`,
+        title: status === 'disetujui' ? 'Pengajuan Disetujui' : status === 'perlu_revisi' ? 'Catatan Revisi Diberikan' : 'Pengajuan Ditolak',
+        description: statusText,
+        timestamp: 'Hari ini, Baru saja',
+        actor: 'Bagian PSDM Eksternal DEMA',
+        status: status === 'ditolak' ? ('rejected' as const) : ('current' as const),
+      },
+    ];
 
-        return {
-          ...item,
-          status,
-          catatanRevisi: status === 'perlu_revisi' || status === 'ditolak' ? catatanRevisi : undefined,
-          timeline: newTimeline,
-        };
-      })
-    );
+    const updatedItem: PengajuanKegiatan = {
+      ...existing,
+      status,
+      catatanRevisi: status === 'perlu_revisi' || status === 'ditolak' ? catatanRevisi : undefined,
+      timeline: newTimeline,
+    };
+
+    setPengajuanList((prev) => prev.map((item) => (item.id === id ? updatedItem : item)));
+
+    if (isAuthenticated && isSupabaseConfigured) {
+      void upsertRemotePengajuan(updatedItem).then((res) => {
+        if (res.error) setSyncError(res.error);
+      });
+    }
 
     // Notify student
-    const targetItem = pengajuanList.find((p) => p.id === id);
-    if (targetItem) {
-      const notif: NotificationItem = {
-        id: `notif-${Date.now()}`,
-        targetRole: 'mahasiswa',
-        targetNim: targetItem.pengaju.nim,
-        title: status === 'disetujui' ? 'Pengajuan Kegiatan Disetujui' : status === 'perlu_revisi' ? 'Pengajuan Memerlukan Revisi' : 'Pengajuan Ditolak',
-        message: status === 'disetujui'
-          ? `Pengajuan "${targetItem.namaKegiatan}" telah disetujui! Anda sekarang dapat mengajukan surat izin ke Sekretaris DEMA.`
-          : `Pemberitahuan terkait pengajuan "${targetItem.namaKegiatan}": ${catatanRevisi || 'Periksa detail pengajuan.'}`,
-        timestamp: 'Baru saja',
-        read: false,
-        type: status === 'disetujui' ? 'success' : status === 'perlu_revisi' ? 'warning' : 'error',
-      };
-      setNotifications((prev) => [notif, ...prev]);
+    const notif: NotificationItem = {
+      id: `notif-${Date.now()}`,
+      targetRole: 'mahasiswa',
+      targetNim: existing.pengaju.nim,
+      title: status === 'disetujui' ? 'Pengajuan Kegiatan Disetujui' : status === 'perlu_revisi' ? 'Pengajuan Memerlukan Revisi' : 'Pengajuan Ditolak',
+      message: status === 'disetujui'
+        ? `Pengajuan "${existing.namaKegiatan}" telah disetujui! Anda sekarang dapat mengajukan surat izin ke Sekretaris DEMA.`
+        : `Pemberitahuan terkait pengajuan "${existing.namaKegiatan}": ${catatanRevisi || 'Periksa detail pengajuan.'}`,
+      timestamp: 'Baru saja',
+      read: false,
+      type: status === 'disetujui' ? 'success' : status === 'perlu_revisi' ? 'warning' : 'error',
+    };
+    setNotifications((prev) => [notif, ...prev]);
+    if (isAuthenticated && isSupabaseConfigured) {
+      void insertRemoteNotification(notif);
     }
   };
 
@@ -305,48 +418,55 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       anggotaBawaHp: string[];
     }
   ) => {
+    const existing = pengajuanListRef.current.find((item) => item.id === pengajuanId);
+    if (!existing) return;
+
+    const maxHp = calculateHpLimit(existing.anggota.length);
+    const filteredHp = suratData.butuhIzinHp
+      ? suratData.anggotaBawaHp.slice(0, maxHp)
+      : [];
+
+    const surat = {
+      id: `srt-${Date.now()}`,
+      pengajuanId,
+      hariTanggalIzin: suratData.hariTanggalIzin,
+      tujuanLokasi: suratData.tujuanLokasi,
+      keterangan: suratData.keterangan,
+      butuhIzinHp: suratData.butuhIzinHp,
+      maxHpAllowed: maxHp,
+      anggotaBawaHp: filteredHp,
+      status: 'menunggu_diproses' as SuratStatus,
+      tanggalPermintaan: new Date().toISOString().split('T')[0],
+      tanggalUpdate: new Date().toISOString().split('T')[0],
+    };
+
+    const updatedTimeline = [
+      ...existing.timeline.map((t) => ({ ...t, status: 'completed' as const })),
+      {
+        id: `t-${Date.now()}`,
+        title: 'Permintaan Surat Diajukan ke Sekretaris',
+        description: `Izin kegiatan pada ${suratData.hariTanggalIzin} menuju ${suratData.tujuanLokasi}. ${suratData.butuhIzinHp ? `(Permintaan izin ${filteredHp.length} HP)` : '(Tanpa izin HP)'}`,
+        timestamp: 'Hari ini, Baru saja',
+        actor: existing.pengaju.nama,
+        status: 'current' as const,
+      },
+    ];
+
+    const updatedItem: PengajuanKegiatan = {
+      ...existing,
+      suratIzin: surat,
+      timeline: updatedTimeline,
+    };
+
     setPengajuanList((prev) =>
-      prev.map((item) => {
-        if (item.id !== pengajuanId) return item;
-
-        const maxHp = calculateHpLimit(item.anggota.length);
-        const filteredHp = suratData.butuhIzinHp
-          ? suratData.anggotaBawaHp.slice(0, maxHp)
-          : [];
-
-        const surat = {
-          id: `srt-${Date.now()}`,
-          pengajuanId,
-          hariTanggalIzin: suratData.hariTanggalIzin,
-          tujuanLokasi: suratData.tujuanLokasi,
-          keterangan: suratData.keterangan,
-          butuhIzinHp: suratData.butuhIzinHp,
-          maxHpAllowed: maxHp,
-          anggotaBawaHp: filteredHp,
-          status: 'menunggu_diproses' as SuratStatus,
-          tanggalPermintaan: new Date().toISOString().split('T')[0],
-          tanggalUpdate: new Date().toISOString().split('T')[0],
-        };
-
-        const updatedTimeline = [
-          ...item.timeline.map((t) => ({ ...t, status: 'completed' as const })),
-          {
-            id: `t-${Date.now()}`,
-            title: 'Permintaan Surat Diajukan ke Sekretaris',
-            description: `Izin kegiatan pada ${suratData.hariTanggalIzin} menuju ${suratData.tujuanLokasi}. ${suratData.butuhIzinHp ? `(Permintaan izin ${filteredHp.length} HP)` : '(Tanpa izin HP)'}`,
-            timestamp: 'Hari ini, Baru saja',
-            actor: item.pengaju.nama,
-            status: 'current' as const,
-          },
-        ];
-
-        return {
-          ...item,
-          suratIzin: surat,
-          timeline: updatedTimeline,
-        };
-      })
+      prev.map((item) => (item.id === pengajuanId ? updatedItem : item))
     );
+
+    if (isAuthenticated && isSupabaseConfigured) {
+      void upsertRemotePengajuan(updatedItem).then((res) => {
+        if (res.error) setSyncError(res.error);
+      });
+    }
 
     // Notify sekretaris
     const notif: NotificationItem = {
@@ -359,6 +479,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       type: 'warning',
     };
     setNotifications((prev) => [notif, ...prev]);
+    if (isAuthenticated && isSupabaseConfigured) {
+      void insertRemoteNotification(notif);
+    }
   };
 
   // 4. Update Status Surat (Sekretaris)
@@ -367,67 +490,73 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     status: SuratStatus,
     catatanSekretaris?: string
   ) => {
+    const existing = pengajuanListRef.current.find((item) => item.id === pengajuanId);
+    if (!existing || !existing.suratIzin) return;
+
+    const nomorSurat =
+      status === 'siap_diambil' || status === 'sudah_diambil'
+        ? existing.suratIzin.nomorSurat ||
+          `0${Math.floor(100 + Math.random() * 899)}/DEMA/EXT/XI/2026`
+        : existing.suratIzin.nomorSurat;
+
+    let statusDesc = '';
+    if (status === 'sedang_diproses') statusDesc = 'Surat sedang disusun dan menunggu pengesahan stempel.';
+    else if (status === 'siap_diambil') statusDesc = 'Surat izin kegiatan eksternal Anda sudah selesai dicetak dan dapat diambil di Kantor Dewan Mahasiswa.';
+    else if (status === 'sudah_diambil') statusDesc = 'Surat izin telah diserahkan langsung di kantor DEMA.';
+
+    const updatedTimeline = [
+      ...existing.timeline.map((t) => ({ ...t, status: 'completed' as const })),
+      {
+        id: `t-${Date.now()}`,
+        title:
+          status === 'sedang_diproses'
+            ? 'Surat Sedang Diproses'
+            : status === 'siap_diambil'
+            ? 'Surat Siap Diambil di Kantor DEMA'
+            : 'Surat Sudah Diambil',
+        description: catatanSekretaris || statusDesc,
+        timestamp: 'Hari ini, Baru saja',
+        actor: 'Sekretaris DEMA Unida Gontor',
+        status: status === 'sudah_diambil' ? ('completed' as const) : ('current' as const),
+      },
+    ];
+
+    const updatedItem: PengajuanKegiatan = {
+      ...existing,
+      suratIzin: {
+        ...existing.suratIzin,
+        nomorSurat,
+        status,
+        catatanSekretaris: catatanSekretaris || existing.suratIzin.catatanSekretaris,
+        tanggalUpdate: new Date().toISOString().split('T')[0],
+      },
+      timeline: updatedTimeline,
+    };
+
     setPengajuanList((prev) =>
-      prev.map((item) => {
-        if (item.id !== pengajuanId || !item.suratIzin) return item;
-
-        const nomorSurat =
-          status === 'siap_diambil' || status === 'sudah_diambil'
-            ? item.suratIzin.nomorSurat ||
-              `0${Math.floor(100 + Math.random() * 899)}/DEMA/EXT/XI/2026`
-            : item.suratIzin.nomorSurat;
-
-        let statusDesc = '';
-        if (status === 'sedang_diproses') statusDesc = 'Surat sedang disusun dan menunggu pengesahan stempel.';
-        else if (status === 'siap_diambil') statusDesc = 'Surat izin kegiatan eksternal Anda sudah selesai dicetak dan dapat diambil di Kantor Dewan Mahasiswa.';
-        else if (status === 'sudah_diambil') statusDesc = 'Surat izin telah diserahkan langsung di kantor DEMA.';
-
-        const updatedTimeline = [
-          ...item.timeline.map((t) => ({ ...t, status: 'completed' as const })),
-          {
-            id: `t-${Date.now()}`,
-            title:
-              status === 'sedang_diproses'
-                ? 'Surat Sedang Diproses'
-                : status === 'siap_diambil'
-                ? 'Surat Siap Diambil di Kantor DEMA'
-                : 'Surat Sudah Diambil',
-            description: catatanSekretaris || statusDesc,
-            timestamp: 'Hari ini, Baru saja',
-            actor: 'Sekretariat DEMA',
-            status: status === 'sudah_diambil' ? ('completed' as const) : ('current' as const),
-          },
-        ];
-
-        return {
-          ...item,
-          suratIzin: {
-            ...item.suratIzin,
-            nomorSurat,
-            status,
-            catatanSekretaris: catatanSekretaris || item.suratIzin.catatanSekretaris,
-            tanggalUpdate: new Date().toISOString().split('T')[0],
-          },
-          timeline: updatedTimeline,
-        };
-      })
+      prev.map((item) => (item.id === pengajuanId ? updatedItem : item))
     );
 
-    // If status is 'siap_diambil', fire the exact prompt notification to student!
-    const targetItem = pengajuanList.find((p) => p.id === pengajuanId);
-    if (targetItem) {
-      if (status === 'siap_diambil') {
-        const notif: NotificationItem = {
-          id: `notif-${Date.now()}`,
-          targetRole: 'mahasiswa',
-          targetNim: targetItem.pengaju.nim,
-          title: 'Surat Izin Siap Diambil',
-          message: 'Surat izin kegiatan eksternal Anda sudah selesai dicetak dan dapat diambil di Kantor Dewan Mahasiswa.',
-          timestamp: 'Baru saja',
-          read: false,
-          type: 'success',
-        };
-        setNotifications((prev) => [notif, ...prev]);
+    if (isAuthenticated && isSupabaseConfigured) {
+      void upsertRemotePengajuan(updatedItem).then((res) => {
+        if (res.error) setSyncError(res.error);
+      });
+    }
+
+    if (status === 'siap_diambil') {
+      const notif: NotificationItem = {
+        id: `notif-${Date.now()}`,
+        targetRole: 'mahasiswa',
+        targetNim: existing.pengaju.nim,
+        title: 'Surat Izin Siap Diambil',
+        message: 'Surat izin kegiatan eksternal Anda sudah selesai dicetak dan dapat diambil di Kantor Dewan Mahasiswa.',
+        timestamp: 'Baru saja',
+        read: false,
+        type: 'success',
+      };
+      setNotifications((prev) => [notif, ...prev]);
+      if (isAuthenticated && isSupabaseConfigured) {
+        void insertRemoteNotification(notif);
       }
     }
   };
@@ -446,58 +575,68 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       prestasiCapaian?: string;
     }
   ) => {
+    const existing = pengajuanListRef.current.find((item) => item.id === pengajuanId);
+    if (!existing) return;
+
+    const newLaporan = {
+      id: `lap-${Date.now()}`,
+      pengajuanId,
+      namaKegiatan: existing.namaKegiatan,
+      kategori: existing.kategoriKegiatan,
+      pelaksanaan: laporanData.pelaksanaan,
+      tanggalMulai: laporanData.tanggalMulai,
+      tanggalSelesai: laporanData.tanggalSelesai,
+      prestasiCapaian: laporanData.prestasiCapaian || 'Peserta Delegasi Terverifikasi',
+      suratIzinPenyelenggara: laporanData.suratIzinPenyelenggara,
+      scanLpj: laporanData.scanLpj,
+      fotoUpp: laporanData.fotoUpp,
+      urlLamanPenyelenggara: laporanData.urlLamanPenyelenggara,
+      status: 'menunggu_verifikasi' as LaporanStatus,
+      tanggalLapor: new Date().toISOString().split('T')[0],
+    };
+
+    const updatedTimeline = [
+      ...existing.timeline.map((t) => ({ ...t, status: 'completed' as const })),
+      {
+        id: `t-${Date.now()}`,
+        title: 'Laporan Kegiatan Diunggah',
+        description: `Berkas LPJ, dokumentasi UPP, dan surat keterangan telah diserahkan untuk verifikasi AKPAM.`,
+        timestamp: 'Hari ini, Baru saja',
+        actor: existing.pengaju.nama,
+        status: 'current' as const,
+      },
+    ];
+
+    const updatedItem: PengajuanKegiatan = {
+      ...existing,
+      laporan: newLaporan,
+      timeline: updatedTimeline,
+    };
+
     setPengajuanList((prev) =>
-      prev.map((item) => {
-        if (item.id !== pengajuanId) return item;
-
-        const newLaporan = {
-          id: `lap-${Date.now()}`,
-          pengajuanId,
-          namaKegiatan: item.namaKegiatan,
-          kategori: item.kategoriKegiatan,
-          pelaksanaan: laporanData.pelaksanaan,
-          tanggalMulai: laporanData.tanggalMulai,
-          tanggalSelesai: laporanData.tanggalSelesai,
-          prestasiCapaian: laporanData.prestasiCapaian || 'Peserta Delegasi Terverifikasi',
-          suratIzinPenyelenggara: laporanData.suratIzinPenyelenggara,
-          scanLpj: laporanData.scanLpj,
-          fotoUpp: laporanData.fotoUpp,
-          urlLamanPenyelenggara: laporanData.urlLamanPenyelenggara,
-          status: 'menunggu_verifikasi' as LaporanStatus,
-          tanggalLapor: new Date().toISOString().split('T')[0],
-        };
-
-        const updatedTimeline = [
-          ...item.timeline.map((t) => ({ ...t, status: 'completed' as const })),
-          {
-            id: `t-${Date.now()}`,
-            title: 'Laporan Kegiatan Diunggah',
-            description: `Berkas LPJ, dokumentasi UPP, dan surat keterangan telah diserahkan untuk verifikasi AKPAM.`,
-            timestamp: 'Hari ini, Baru saja',
-            actor: item.pengaju.nama,
-            status: 'current' as const,
-          },
-        ];
-
-        return {
-          ...item,
-          laporan: newLaporan,
-          timeline: updatedTimeline,
-        };
-      })
+      prev.map((item) => (item.id === pengajuanId ? updatedItem : item))
     );
+
+    if (isAuthenticated && isSupabaseConfigured) {
+      void upsertRemotePengajuan(updatedItem).then((res) => {
+        if (res.error) setSyncError(res.error);
+      });
+    }
 
     // Notify Admin Eksternal
     const notif: NotificationItem = {
       id: `notif-${Date.now()}`,
       targetRole: 'admin_eksternal',
       title: 'Laporan Kegiatan Masuk',
-      message: `Ketua tim mengunggah laporan kegiatan eksternal untuk diverifikasi Bagian Eksternal.`,
+      message: `Ketua tim mengunggah laporan kegiatan eksternal untuk diverifikasi Bagian PSDM Eksternal.`,
       timestamp: 'Baru saja',
       read: false,
       type: 'info',
     };
     setNotifications((prev) => [notif, ...prev]);
+    if (isAuthenticated && isSupabaseConfigured) {
+      void insertRemoteNotification(notif);
+    }
   };
 
   // 6. Update Laporan Status & Issue AKPAM Proof (Admin Eksternal)
@@ -506,64 +645,72 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     status: LaporanStatus,
     catatanRevisi?: string
   ) => {
+    const existing = pengajuanListRef.current.find((item) => item.id === pengajuanId);
+    if (!existing || !existing.laporan) return;
+
     const akpamCode = `AKPAM-UNIDA-2026-X${Math.floor(1000 + Math.random() * 9000)}`;
 
+    const updatedLaporan = {
+      ...existing.laporan,
+      status,
+      catatanRevisi: status === 'perlu_revisi' ? catatanRevisi : undefined,
+      nomorVerifikasiAkpam:
+        status === 'disetujui'
+          ? existing.laporan.nomorVerifikasiAkpam || akpamCode
+          : undefined,
+      tanggalDisetujui:
+        status === 'disetujui'
+          ? new Date().toISOString().split('T')[0]
+          : undefined,
+    };
+
+    const updatedTimeline = [
+      ...existing.timeline.map((t) => ({ ...t, status: 'completed' as const })),
+      {
+        id: `t-${Date.now()}`,
+        title: status === 'disetujui' ? 'Laporan Disetujui & Bukti AKPAM Diterbitkan' : 'Laporan Memerlukan Revisi',
+        description:
+          status === 'disetujui'
+            ? `Laporan dinyatakan valid. Bukti Pelaporan AKPAM individual telah diterbitkan untuk ${existing.anggota.length} peserta.`
+            : `Catatan revisi laporan: ${catatanRevisi || 'Lengkapi dokumentasi.'}`,
+        timestamp: 'Hari ini, Baru saja',
+        actor: 'Bagian PSDM Eksternal DEMA',
+        status: status === 'disetujui' ? ('completed' as const) : ('current' as const),
+      },
+    ];
+
+    const updatedItem: PengajuanKegiatan = {
+      ...existing,
+      laporan: updatedLaporan,
+      timeline: updatedTimeline,
+    };
+
     setPengajuanList((prev) =>
-      prev.map((item) => {
-        if (item.id !== pengajuanId || !item.laporan) return item;
-
-        const updatedLaporan = {
-          ...item.laporan,
-          status,
-          catatanRevisi: status === 'perlu_revisi' ? catatanRevisi : undefined,
-          nomorVerifikasiAkpam:
-            status === 'disetujui'
-              ? item.laporan.nomorVerifikasiAkpam || akpamCode
-              : undefined,
-          tanggalDisetujui:
-            status === 'disetujui'
-              ? new Date().toISOString().split('T')[0]
-              : undefined,
-        };
-
-        const updatedTimeline = [
-          ...item.timeline.map((t) => ({ ...t, status: 'completed' as const })),
-          {
-            id: `t-${Date.now()}`,
-            title: status === 'disetujui' ? 'Laporan Disetujui & Bukti AKPAM Diterbitkan' : 'Laporan Memerlukan Revisi',
-            description:
-              status === 'disetujui'
-                ? `Laporan dinyatakan valid. Bukti Pelaporan AKPAM individual telah diterbitkan untuk ${item.anggota.length} peserta.`
-                : `Catatan revisi laporan: ${catatanRevisi || 'Lengkapi dokumentasi.'}`,
-            timestamp: 'Hari ini, Baru saja',
-            actor: 'Bagian Eksternal DEMA',
-            status: status === 'disetujui' ? ('completed' as const) : ('current' as const),
-          },
-        ];
-
-        return {
-          ...item,
-          laporan: updatedLaporan,
-          timeline: updatedTimeline,
-        };
-      })
+      prev.map((item) => (item.id === pengajuanId ? updatedItem : item))
     );
 
-    const target = pengajuanList.find((p) => p.id === pengajuanId);
-    if (target && status === 'disetujui') {
-      // Notify all members
-      target.anggota.forEach((mhs) => {
+    if (isAuthenticated && isSupabaseConfigured) {
+      void upsertRemotePengajuan(updatedItem).then((res) => {
+        if (res.error) setSyncError(res.error);
+      });
+    }
+
+    if (status === 'disetujui') {
+      existing.anggota.forEach((mhs) => {
         const notif: NotificationItem = {
           id: `notif-${Date.now()}-${mhs.nim}`,
           targetRole: 'mahasiswa',
           targetNim: mhs.nim,
           title: 'Bukti Pelaporan AKPAM Siap Diunduh',
-          message: `Laporan kegiatan "${target.namaKegiatan}" telah disetujui. Bukti pelaporan individual Anda sudah dapat diunduh di SIKEP.`,
+          message: `Laporan kegiatan "${existing.namaKegiatan}" telah disetujui. Bukti pelaporan individual Anda sudah dapat diunduh di SIKEP.`,
           timestamp: 'Baru saja',
           read: false,
           type: 'success',
         };
         setNotifications((prev) => [notif, ...prev]);
+        if (isAuthenticated && isSupabaseConfigured) {
+          void insertRemoteNotification(notif);
+        }
       });
     }
   };
@@ -692,6 +839,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         resetAllData,
         runScenario,
         calculateHpLimit,
+        syncError,
+        isSyncing,
+        refreshSyncData,
       }}
     >
       {children}
