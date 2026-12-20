@@ -62,25 +62,25 @@ export const MahasiswaDashboard: React.FC = () => {
   return (
     <div className="space-y-7">
       {/* Greeting & Student Summary Card */}
-      <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="bg-[#142B4A] text-white px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="bg-white rounded-2xl border border-[#DDE9EE] shadow-[0_8px_30px_-16px_rgba(14, 90, 127,0.12)] overflow-hidden">
+        <div className="bg-gradient-to-br from-[#0E5A7F] via-[#0E6D8C] to-[#1390A1] text-white px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs text-[#E7B64B] font-medium">
+            <p className="text-xs text-[#7CE0E8] font-medium">
               Portal Mahasiswi · Semester Ganjil 2026/2027
             </p>
             <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
               Ahlan wa Sahlan, {currentStudent.nama}
             </h1>
-            <p className="text-xs text-slate-300 max-w-xl leading-relaxed">
+            <p className="text-xs text-cyan-50/90 max-w-xl leading-relaxed">
               Kelola pengajuan kegiatan eksternal, permohonan surat izin, dan bukti pelaporan AKPAM dalam satu sistem.
             </p>
           </div>
 
           <button
             onClick={() => setActiveTab('ajukan')}
-            className="px-4 py-2.5 bg-[#E7B64B] hover:bg-[#d6a53b] text-[#142B4A] font-semibold text-xs rounded-lg transition-colors flex items-center gap-2 shrink-0 self-start sm:self-center"
+            className="px-4 py-2.5 bg-white hover:bg-[#EBF7F9] text-[#0E5A7F] font-semibold text-xs rounded-lg shadow-xs transition-colors flex items-center gap-2 shrink-0 self-start sm:self-center"
           >
-            <PlusCircle className="w-4 h-4" />
+            <PlusCircle className="w-4 h-4 text-[#16A3B2]" />
             <span>Ajukan Kegiatan</span>
           </button>
         </div>
@@ -102,7 +102,7 @@ export const MahasiswaDashboard: React.FC = () => {
           <div>
             <span className="text-slate-400 block text-[11px]">Semester & Kategori</span>
             <span className="font-medium text-slate-800 mt-0.5 block">
-              Semester {currentStudent.semester} · <span className="text-[#3977B8] font-semibold">{currentStudent.kategori}</span>
+              Semester {currentStudent.semester} · <span className="text-[#16A3B2] font-semibold">{currentStudent.kategori}</span>
             </span>
           </div>
           <div>
@@ -125,7 +125,7 @@ export const MahasiswaDashboard: React.FC = () => {
         <div className="bg-white p-5 rounded-xl border border-slate-200">
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-500 font-medium">Kegiatan Diikuti</span>
-            <Calendar className="w-4 h-4 text-[#3977B8]" />
+            <Calendar className="w-4 h-4 text-[#16A3B2]" />
           </div>
           <p className="text-2xl font-bold text-slate-900 mt-3 font-mono tabular-nums">
             {totalKegiatan}
@@ -197,7 +197,7 @@ export const MahasiswaDashboard: React.FC = () => {
               {readyForSurat && (
                 <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4">
                   <div>
-                    <p className="text-[11px] font-semibold text-[#3977B8]">
+                    <p className="text-[11px] font-semibold text-[#16A3B2]">
                       Langkah Selanjutnya · Pengajuan Disetujui
                     </p>
                     <h4 className="font-semibold text-slate-900 text-sm mt-1 leading-snug">
@@ -212,7 +212,7 @@ export const MahasiswaDashboard: React.FC = () => {
                       setSelectedPengajuanForSurat(readyForSurat.id);
                       setActiveTab('pengajuan_surat');
                     }}
-                    className="w-full sm:w-auto px-4 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2 self-start"
+                    className="w-full sm:w-auto px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2 self-start"
                   >
                     <span>Ajukan Surat ke Sekretaris</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -263,7 +263,7 @@ export const MahasiswaDashboard: React.FC = () => {
           </div>
           <button
             onClick={() => setActiveTab('riwayat')}
-            className="text-xs font-semibold text-[#3977B8] hover:text-[#142B4A] flex items-center gap-1 whitespace-nowrap"
+            className="text-xs font-semibold text-[#16A3B2] hover:text-[#0E5A7F] flex items-center gap-1 whitespace-nowrap"
           >
             <span>Lihat Semua</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -305,7 +305,7 @@ export const MahasiswaDashboard: React.FC = () => {
                     <td className="px-4 py-4 whitespace-nowrap text-slate-700">
                       <span className="capitalize">{keg.partisipasi}</span> ({keg.anggota.length})
                       {keg.pengaju.nim === currentStudent.nim && (
-                        <span className="text-[11px] text-[#3977B8] font-medium ml-1.5">
+                        <span className="text-[11px] text-[#16A3B2] font-medium ml-1.5">
                           · Ketua
                         </span>
                       )}
@@ -420,7 +420,7 @@ export const MahasiswaDashboard: React.FC = () => {
             { step: '05', title: 'LPJ & Bukti AKPAM', desc: 'Unggah laporan & unduh bukti untuk AKPAM.' },
           ].map((item, index) => (
             <div key={item.step} className={index > 0 ? 'pt-4 sm:pt-0 sm:pl-5' : ''}>
-              <span className="font-mono text-xs font-bold text-[#3977B8]">{item.step}</span>
+              <span className="font-mono text-xs font-bold text-[#16A3B2]">{item.step}</span>
               <p className="font-semibold text-slate-900 mt-1">{item.title}</p>
               <p className="text-slate-500 text-[11px] mt-1 leading-relaxed">{item.desc}</p>
             </div>

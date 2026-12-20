@@ -27,6 +27,16 @@ export interface RegisterPayload {
   semester: number;
 }
 
+export interface UpdateProfilePayload {
+  nama: string;
+  prodi: string;
+  semester: number;
+  kategori: KategoriMahasiswa;
+  kamar: string;
+  dosenPembimbing: string;
+  telegramId: string;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -42,6 +52,7 @@ interface AuthContextType {
   enterDemoMode: () => void;
   exitDemoMode: () => void;
   refreshProfile: () => Promise<void>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -279,6 +290,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateProfile = async (payload: UpdateProfilePayload): Promise<{ error: string | null }> => {
+    if (!supabase || !user) {
+      return { error: null };
+    }
+
+    try {
+      let prodiId: string | null = null;
+      if (payload.prodi.trim()) {
+        const { data: prodiRow } = await supabase
+          .from('program_studi')
+          .select('id')
+          .eq('nama', payload.prodi.trim())
+          .maybeSingle();
+        prodiId = prodiRow?.id ?? null;
+      }
+
+      const updateFields: Record<string, unknown> = {
+        nama: payload.nama.trim(),
+        semester: payload.semester,
+        kategori: payload.kategori,
+        kamar: payload.kamar.trim() || null,
+        dosen_pembimbing: payload.dosenPembimbing.trim() || null,
+        telegram_id: payload.telegramId.trim() || null,
+      };
+      if (prodiId) {
+        updateFields.prodi_id = prodiId;
+      }
+
+      const { error } = await supabase
+        .from('profiles')
+        .update(updateFields)
+        .eq('id', user.id);
+
+      if (error) {
+        return { error: mapSupabaseAuthError(error) };
+      }
+
+      await fetchProfile(user.id);
+      return { error: null };
+    } catch (err) {
+      return { error: mapSupabaseAuthError(err) };
+    }
+  };
+
   const isAuthenticated = Boolean(user && session);
 
   return (
@@ -298,6 +353,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         enterDemoMode,
         exitDemoMode,
         refreshProfile,
+        updateProfile,
       }}
     >
       {children}

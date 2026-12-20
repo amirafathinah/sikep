@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
+import { FileUploadField } from '../common/FileUploadField';
 import {
   Mahasiswa,
   KegiatanKategori,
@@ -23,6 +25,7 @@ import {
 
 export const FormPengajuanKegiatan: React.FC = () => {
   const { currentStudent, students, prodiList, submitPengajuan, setActiveTab } = useApp();
+  const { user } = useAuth();
 
   // Bagian 1: Data Pengaju
   const [namaPengaju, setNamaPengaju] = useState(currentStudent.nama);
@@ -48,31 +51,11 @@ export const FormPengajuanKegiatan: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchModal, setShowSearchModal] = useState(false);
 
-  // Bagian 4: Dokumen Persyaratan
-  const [suratTugasMahasiswa, setSuratTugasMahasiswa] = useState<DokumenFile>({
-    name: 'Surat_Tugas_Fakultas_2026.pdf',
-    url: '#',
-    size: '1.2 MB',
-    uploadDate: new Date().toLocaleDateString('id-ID'),
-  });
-  const [suratTugasDosen, setSuratTugasDosen] = useState<DokumenFile>({
-    name: 'ST_Dosen_Pembimbing.pdf',
-    url: '#',
-    size: '850 KB',
-    uploadDate: new Date().toLocaleDateString('id-ID'),
-  });
-  const [proposalKegiatan, setProposalKegiatan] = useState<DokumenFile>({
-    name: 'Proposal_dan_Rundown_Lomba.pdf',
-    url: '#',
-    size: '2.8 MB',
-    uploadDate: new Date().toLocaleDateString('id-ID'),
-  });
-  const [skLoa, setSkLoa] = useState<DokumenFile>({
-    name: 'Letter_of_Acceptance_LoA.pdf',
-    url: '#',
-    size: '950 KB',
-    uploadDate: new Date().toLocaleDateString('id-ID'),
-  });
+  // Bagian 4: Dokumen Persyaratan (Upload PDF asli)
+  const [suratTugasMahasiswa, setSuratTugasMahasiswa] = useState<DokumenFile | null>(null);
+  const [suratTugasDosen, setSuratTugasDosen] = useState<DokumenFile | null>(null);
+  const [proposalKegiatan, setProposalKegiatan] = useState<DokumenFile | null>(null);
+  const [skLoa, setSkLoa] = useState<DokumenFile | null>(null);
 
   const [errorMessage, setErrorMessage] = useState('');
   const [successSubmitted, setSuccessSubmitted] = useState(false);
@@ -163,6 +146,10 @@ export const FormPengajuanKegiatan: React.FC = () => {
       setErrorMessage('Pengajuan kelompok minimal terdiri dari 2 orang (ketua dan 1 anggota).');
       return;
     }
+    if (!suratTugasMahasiswa || !suratTugasDosen || !proposalKegiatan || !skLoa) {
+      setErrorMessage('Harap unggah seluruh 4 dokumen persyaratan dalam format PDF (maks. 10 MB per file).');
+      return;
+    }
 
     submitPengajuan({
       kategoriKegiatan,
@@ -193,7 +180,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
       <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#142B4A] text-[#E7B64B] uppercase tracking-wider">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0E5A7F] text-[#6CE0E8] uppercase tracking-wider">
               Formulir Terpadu DEMA
             </span>
             <span className="text-xs text-slate-500">Siklus Perizinan Eksternal</span>
@@ -212,7 +199,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
           <button
             type="button"
             onClick={() => handleQuickPreset('lktin')}
-            className="px-2.5 py-1 text-xs bg-[#EAF2FA] hover:bg-blue-100 text-[#142B4A] font-medium rounded border border-[#3977B8]/30 transition-colors"
+            className="px-2.5 py-1 text-xs bg-[#EBF7F9] hover:bg-blue-100 text-[#0E5A7F] font-medium rounded border border-[#16A3B2]/30 transition-colors"
           >
             LKTIN (Kelompok)
           </button>
@@ -250,7 +237,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
         <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-[#142B4A] text-white flex items-center justify-center font-bold text-xs">
+              <span className="w-6 h-6 rounded-full bg-[#0E5A7F] text-white flex items-center justify-center font-bold text-xs">
                 1
               </span>
               <h3 className="font-bold text-slate-900 text-sm">
@@ -267,7 +254,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 type="text"
                 value={namaPengaju}
                 onChange={(e) => setNamaPengaju(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] bg-slate-50/50"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] bg-slate-50/50"
                 required
               />
             </div>
@@ -287,7 +274,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
               <select
                 value={prodiPengaju}
                 onChange={(e) => setProdiPengaju(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] bg-white"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] bg-white"
               >
                 {prodiList.map((p) => (
                   <option key={p} value={p}>
@@ -303,7 +290,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 <select
                   value={semesterPengaju}
                   onChange={(e) => setSemesterPengaju(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] bg-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] bg-white"
                 >
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
                     <option key={s} value={s}>
@@ -318,7 +305,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 <select
                   value={kategoriPengaju}
                   onChange={(e) => setKategoriPengaju(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] bg-white font-medium text-[#3977B8]"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] bg-white font-medium text-[#16A3B2]"
                 >
                   <option value="CR">CR (Calon Reguler)</option>
                   <option value="CG 1">CG 1 (Calon Guru 1)</option>
@@ -336,7 +323,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 value={kamarPengaju}
                 onChange={(e) => setKamarPengaju(e.target.value)}
                 placeholder="cth: Asrama Khadijah Lt. 2 / No. 14"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 required
               />
             </div>
@@ -348,7 +335,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 value={dosenPembimbing}
                 onChange={(e) => setDosenPembimbing(e.target.value)}
                 placeholder="Nama Dosen Pembimbing beserta Gelar"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 required
               />
             </div>
@@ -362,7 +349,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 value={telegramId}
                 onChange={(e) => setTelegramId(e.target.value)}
                 placeholder="@username_telegram"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] font-mono"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] font-mono"
                 required
               />
             </div>
@@ -373,7 +360,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
         <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-[#142B4A] text-white flex items-center justify-center font-bold text-xs">
+              <span className="w-6 h-6 rounded-full bg-[#0E5A7F] text-white flex items-center justify-center font-bold text-xs">
                 2
               </span>
               <h3 className="font-bold text-slate-900 text-sm">
@@ -389,7 +376,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
               <select
                 value={kategoriKegiatan}
                 onChange={(e) => setKategoriKegiatan(e.target.value as KegiatanKategori)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] bg-white font-medium text-slate-900"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] bg-white font-medium text-slate-900"
               >
                 <option value="Prestasi">Prestasi (Lomba, Sayembara, Turnamen)</option>
                 <option value="Rekognisi">Rekognisi (Pemakalah Seminar, Narasumber, Juri)</option>
@@ -403,7 +390,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
               <select
                 value={tingkatKegiatan}
                 onChange={(e) => setTingkatKegiatan(e.target.value as TingkatKegiatan)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] bg-white font-medium text-slate-900"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] bg-white font-medium text-slate-900"
               >
                 <option value="Provinsi">Provinsi / Regional</option>
                 <option value="Nasional">Nasional</option>
@@ -418,7 +405,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 value={namaKegiatan}
                 onChange={(e) => setNamaKegiatan(e.target.value)}
                 placeholder="cth: Lomba Karya Tulis Ilmiah Nasional (LKTIN) Inovasi Kampus 2026"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 required
               />
             </div>
@@ -430,7 +417,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 value={instansiPenyelenggara}
                 onChange={(e) => setInstansiPenyelenggara(e.target.value)}
                 placeholder="cth: Universitas Brawijaya Malang bekerjasama dengan Balai Pengembangan Talenta Indonesia"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 required
               />
             </div>
@@ -441,7 +428,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 type="date"
                 value={tanggalMulai}
                 onChange={(e) => setTanggalMulai(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 required
               />
             </div>
@@ -452,7 +439,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 type="date"
                 value={tanggalSelesai}
                 onChange={(e) => setTanggalSelesai(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 required
               />
             </div>
@@ -463,7 +450,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 <label
                   className={`p-3 rounded-lg border cursor-pointer flex items-center gap-3 transition-colors ${
                     partisipasi === 'individu'
-                      ? 'border-[#3977B8] bg-[#EAF2FA] text-[#142B4A]'
+                      ? 'border-[#16A3B2] bg-[#EBF7F9] text-[#0E5A7F]'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                   }`}
                 >
@@ -475,7 +462,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                       setPartisipasi('individu');
                       setAnggota([currentStudent]);
                     }}
-                    className="text-[#3977B8]"
+                    className="text-[#16A3B2]"
                   />
                   <div>
                     <span className="font-bold block">Individu</span>
@@ -486,7 +473,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                 <label
                   className={`p-3 rounded-lg border cursor-pointer flex items-center gap-3 transition-colors ${
                     partisipasi === 'kelompok'
-                      ? 'border-[#3977B8] bg-[#EAF2FA] text-[#142B4A]'
+                      ? 'border-[#16A3B2] bg-[#EBF7F9] text-[#0E5A7F]'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                   }`}
                 >
@@ -495,7 +482,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                     name="partisipasi"
                     checked={partisipasi === 'kelompok'}
                     onChange={() => setPartisipasi('kelompok')}
-                    className="text-[#3977B8]"
+                    className="text-[#16A3B2]"
                   />
                   <div>
                     <span className="font-bold block">Kelompok / Delegasi</span>
@@ -512,7 +499,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
           <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-[#142B4A] text-white flex items-center justify-center font-bold text-xs">
+                <span className="w-6 h-6 rounded-full bg-[#0E5A7F] text-white flex items-center justify-center font-bold text-xs">
                   3
                 </span>
                 <div>
@@ -528,7 +515,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowSearchModal(true)}
-                className="px-3 py-1.5 bg-[#142B4A] hover:bg-[#1f3c64] text-white font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
+                className="px-3 py-1.5 bg-[#0E5A7F] hover:bg-[#0A4665] text-white font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Tambah Anggota</span>
@@ -548,7 +535,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
                             isLeader
-                              ? 'bg-[#142B4A] text-[#E7B64B]'
+                              ? 'bg-[#0E5A7F] text-[#6CE0E8]'
                               : 'bg-slate-200 text-slate-700'
                           }`}
                         >
@@ -620,7 +607,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Ketik nama mahasiswa atau NIM..."
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                     autoFocus
                   />
                 </div>
@@ -647,7 +634,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleAddMember(s)}
-                          className="px-2.5 py-1 bg-[#3977B8] hover:bg-[#2e629a] text-white text-xs font-semibold rounded transition-colors"
+                          className="px-2.5 py-1 bg-[#16A3B2] hover:bg-[#2e629a] text-white text-xs font-semibold rounded transition-colors"
                         >
                           Pilih
                         </button>
@@ -674,7 +661,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
         <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-[#142B4A] text-white flex items-center justify-center font-bold text-xs">
+              <span className="w-6 h-6 rounded-full bg-[#0E5A7F] text-white flex items-center justify-center font-bold text-xs">
                 4
               </span>
               <h3 className="font-bold text-slate-900 text-sm">
@@ -685,97 +672,41 @@ export const FormPengajuanKegiatan: React.FC = () => {
           </div>
 
           <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            {/* 1. Surat Tugas Mahasiswa */}
-            <div className="border border-slate-200 rounded-lg p-3.5 bg-slate-50/50">
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="font-bold text-slate-800 block">
-                    1. Surat Tugas Mahasiswa
-                  </span>
-                  <span className="text-[11px] text-slate-500">
-                    Dari Dekan Fakultas / Ka. Prodi
-                  </span>
-                </div>
-                <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-medium">
-                  Terunggah
-                </span>
-              </div>
-              <div className="mt-2.5 p-2 bg-white rounded border border-slate-200 flex items-center justify-between">
-                <span className="font-mono text-[11px] text-slate-700 truncate max-w-[200px]">
-                  {suratTugasMahasiswa.name}
-                </span>
-                <span className="text-[10px] text-slate-400">{suratTugasMahasiswa.size}</span>
-              </div>
-            </div>
+            <FileUploadField
+              label="1. Surat Tugas Mahasiswa"
+              description="Dari Dekan Fakultas / Ka. Prodi"
+              value={suratTugasMahasiswa}
+              onChange={setSuratTugasMahasiswa}
+              folder="pengajuan"
+              userId={user?.id}
+            />
 
-            {/* 2. Surat Tugas Dosen Pembimbing */}
-            <div className="border border-slate-200 rounded-lg p-3.5 bg-slate-50/50">
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="font-bold text-slate-800 block">
-                    2. Surat Tugas Dosen Pembimbing
-                  </span>
-                  <span className="text-[11px] text-slate-500">
-                    Surat tugas pendampingan resmi
-                  </span>
-                </div>
-                <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-medium">
-                  Terunggah
-                </span>
-              </div>
-              <div className="mt-2.5 p-2 bg-white rounded border border-slate-200 flex items-center justify-between">
-                <span className="font-mono text-[11px] text-slate-700 truncate max-w-[200px]">
-                  {suratTugasDosen.name}
-                </span>
-                <span className="text-[10px] text-slate-400">{suratTugasDosen.size}</span>
-              </div>
-            </div>
+            <FileUploadField
+              label="2. Surat Tugas Dosen Pembimbing"
+              description="Surat tugas pendampingan resmi"
+              value={suratTugasDosen}
+              onChange={setSuratTugasDosen}
+              folder="pengajuan"
+              userId={user?.id}
+            />
 
-            {/* 3. Proposal Kegiatan / Rundown */}
-            <div className="border border-slate-200 rounded-lg p-3.5 bg-slate-50/50">
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="font-bold text-slate-800 block">
-                    3. Proposal Kegiatan / Rundown
-                  </span>
-                  <span className="text-[11px] text-slate-500">
-                    Timing dan jadwal kegiatan lengkap
-                  </span>
-                </div>
-                <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-medium">
-                  Terunggah
-                </span>
-              </div>
-              <div className="mt-2.5 p-2 bg-white rounded border border-slate-200 flex items-center justify-between">
-                <span className="font-mono text-[11px] text-slate-700 truncate max-w-[200px]">
-                  {proposalKegiatan.name}
-                </span>
-                <span className="text-[10px] text-slate-400">{proposalKegiatan.size}</span>
-              </div>
-            </div>
+            <FileUploadField
+              label="3. Proposal Kegiatan / Rundown"
+              description="Timing dan jadwal kegiatan lengkap"
+              value={proposalKegiatan}
+              onChange={setProposalKegiatan}
+              folder="pengajuan"
+              userId={user?.id}
+            />
 
-            {/* 4. SK Penerimaan / LoA */}
-            <div className="border border-slate-200 rounded-lg p-3.5 bg-slate-50/50">
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="font-bold text-slate-800 block">
-                    4. SK Penerimaan / LoA Penyelenggara
-                  </span>
-                  <span className="text-[11px] text-slate-500">
-                    Bukti lolos seleksi / undangan resmi
-                  </span>
-                </div>
-                <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-medium">
-                  Terunggah
-                </span>
-              </div>
-              <div className="mt-2.5 p-2 bg-white rounded border border-slate-200 flex items-center justify-between">
-                <span className="font-mono text-[11px] text-slate-700 truncate max-w-[200px]">
-                  {skLoa.name}
-                </span>
-                <span className="text-[10px] text-slate-400">{skLoa.size}</span>
-              </div>
-            </div>
+            <FileUploadField
+              label="4. SK Penerimaan / LoA Penyelenggara"
+              description="Bukti lolos seleksi / undangan resmi"
+              value={skLoa}
+              onChange={setSkLoa}
+              folder="pengajuan"
+              userId={user?.id}
+            />
           </div>
         </div>
 
@@ -790,7 +721,7 @@ export const FormPengajuanKegiatan: React.FC = () => {
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 bg-[#142B4A] hover:bg-[#1f3c64] text-white font-bold text-xs rounded-lg transition-colors shadow-sm flex items-center gap-2"
+            className="px-6 py-2.5 bg-[#0E5A7F] hover:bg-[#0A4665] text-white font-bold text-xs rounded-lg transition-colors shadow-sm flex items-center gap-2"
           >
             <span>Kirim Pengajuan Kegiatan</span>
             <FileCheck className="w-4 h-4" />

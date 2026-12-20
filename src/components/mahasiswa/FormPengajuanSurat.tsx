@@ -143,7 +143,7 @@ export const FormPengajuanSurat: React.FC = () => {
         </p>
         <button
           onClick={() => setActiveTab('riwayat')}
-          className="px-4 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg"
+          className="px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg"
         >
           Lihat Riwayat Pengajuan
         </button>
@@ -254,7 +254,7 @@ export const FormPengajuanSurat: React.FC = () => {
                 value={hariTanggalIzin}
                 onChange={(e) => setHariTanggalIzin(e.target.value)}
                 placeholder="cth: Kamis s/d Ahad, 12 - 15 November 2026"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 required
               />
             </div>
@@ -268,7 +268,7 @@ export const FormPengajuanSurat: React.FC = () => {
                 value={tujuanLokasi}
                 onChange={(e) => setTujuanLokasi(e.target.value)}
                 placeholder="cth: Kampus Universitas Brawijaya, Malang, Jawa Timur"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 required
               />
             </div>
@@ -282,7 +282,7 @@ export const FormPengajuanSurat: React.FC = () => {
                 value={keterangan}
                 onChange={(e) => setKeterangan(e.target.value)}
                 placeholder="Keperluan transportasi, pendampingan, atau informasi khusus lainnya..."
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
               />
             </div>
 
@@ -290,7 +290,7 @@ export const FormPengajuanSurat: React.FC = () => {
             <div className="pt-3 border-t border-slate-200">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Smartphone className="w-4 h-4 text-[#3977B8]" />
+                  <Smartphone className="w-4 h-4 text-[#16A3B2]" />
                   <span className="font-bold text-slate-800">
                     Apakah memerlukan izin pengambilan Handphone (HP)?
                   </span>
@@ -301,7 +301,7 @@ export const FormPengajuanSurat: React.FC = () => {
                     onClick={() => setButuhIzinHp(true)}
                     className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
                       butuhIzinHp
-                        ? 'bg-[#142B4A] text-white'
+                        ? 'bg-[#0E5A7F] text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
@@ -414,9 +414,9 @@ export const FormPengajuanSurat: React.FC = () => {
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 bg-[#142B4A] hover:bg-[#1f3c64] text-white font-bold text-xs rounded-lg transition-colors shadow-sm flex items-center gap-2"
+            className="px-6 py-2.5 bg-[#0E5A7F] hover:bg-[#0A4665] text-white font-bold text-xs rounded-lg transition-colors shadow-sm flex items-center gap-2"
           >
-            <Send className="w-4 h-4 text-[#E7B64B]" />
+            <Send className="w-4 h-4 text-[#6CE0E8]" />
             <span>Kirim Permintaan ke Sekretaris DEMA</span>
           </button>
         </div>

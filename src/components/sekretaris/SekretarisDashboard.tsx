@@ -56,7 +56,7 @@ export const SekretarisDashboard: React.FC = () => {
     <div className="space-y-7">
       {/* Header */}
       <div>
-        <p className="text-xs font-semibold text-[#3977B8]">
+        <p className="text-xs font-semibold text-[#16A3B2]">
           Biro Sekretariat DEMA UNIDA Gontor
         </p>
         <h2 className="text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
@@ -83,12 +83,12 @@ export const SekretarisDashboard: React.FC = () => {
         <div className="bg-white p-5 rounded-xl border border-slate-200">
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-500 font-medium">Sedang Diproses</span>
-            <Clock className="w-4 h-4 text-[#3977B8]" />
+            <Clock className="w-4 h-4 text-[#16A3B2]" />
           </div>
           <p className="text-2xl font-bold text-slate-900 font-mono tabular-nums mt-3">
             {countDiproses}
           </p>
-          <span className="text-[11px] text-[#3977B8] mt-1 block">Penyusunan & stempel</span>
+          <span className="text-[11px] text-[#16A3B2] mt-1 block">Penyusunan & stempel</span>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200">
@@ -134,7 +134,7 @@ export const SekretarisDashboard: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari ketua / kegiatan / tujuan..."
-                className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] w-48 sm:w-60"
+                className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] w-48 sm:w-60"
               />
             </div>
 
@@ -206,8 +206,8 @@ export const SekretarisDashboard: React.FC = () => {
                           <span className="text-slate-400">Tidak Ada</span>
                         ) : (
                           <div>
-                            <span className="font-medium text-[#142B4A] inline-flex items-center gap-1">
-                              <Smartphone className="w-3 h-3 text-[#3977B8]" />
+                            <span className="font-medium text-[#0E5A7F] inline-flex items-center gap-1">
+                              <Smartphone className="w-3 h-3 text-[#16A3B2]" />
                               <span>{s.anggotaBawaHp.length} HP</span>
                             </span>
                             <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
@@ -227,7 +227,7 @@ export const SekretarisDashboard: React.FC = () => {
                               : s.status === 'sudah_diambil'
                               ? 'text-slate-700'
                               : s.status === 'sedang_diproses'
-                              ? 'text-[#3977B8]'
+                              ? 'text-[#16A3B2]'
                               : 'text-amber-700'
                           }
                         >
@@ -244,7 +244,7 @@ export const SekretarisDashboard: React.FC = () => {
                       <td className="px-6 py-4 text-right whitespace-nowrap">
                         <button
                           onClick={() => handleOpenStatusModal(keg)}
-                          className="px-3.5 py-1.5 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg transition-colors"
+                          className="px-3.5 py-1.5 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg transition-colors"
                         >
                           Kelola Status
                         </button>
@@ -329,7 +329,7 @@ export const SekretarisDashboard: React.FC = () => {
                       onClick={() => setNewStatus(st.id as SuratStatus)}
                       className={`p-2.5 rounded-lg border text-left text-xs font-semibold transition-colors ${
                         newStatus === st.id
-                          ? 'bg-[#142B4A] text-white border-[#142B4A]'
+                          ? 'bg-[#0E5A7F] text-white border-[#0E5A7F]'
                           : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                       }`}
                     >
@@ -348,7 +348,7 @@ export const SekretarisDashboard: React.FC = () => {
                   value={catatanSekretaris}
                   onChange={(e) => setCatatanSekretaris(e.target.value)}
                   placeholder="cth: Surat sudah selesai dicetak. Silakan ambil di kantor DEMA lantai 2."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 />
               </div>
 
@@ -373,7 +373,7 @@ export const SekretarisDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSaveStatus}
-                className="px-4 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white font-semibold text-xs rounded-lg transition-colors"
+                className="px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white font-semibold text-xs rounded-lg transition-colors"
               >
                 Simpan Status
               </button>

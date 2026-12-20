@@ -48,7 +48,7 @@ export const SuperAdminDashboard: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#3977B8]">
+          <p className="text-xs font-semibold text-[#16A3B2]">
             Super Admin · Konfigurasi & Master Data
           </p>
           <h2 className="text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
@@ -215,7 +215,7 @@ export const SuperAdminDashboard: React.FC = () => {
                       <td className="px-4 py-3 font-mono text-slate-600">{s.nim}</td>
                       <td className="px-4 py-3 text-slate-700">{s.prodi}</td>
                       <td className="px-4 py-3 text-slate-700">
-                        Semester {s.semester} · <span className="font-semibold text-[#3977B8]">{s.kategori}</span>
+                        Semester {s.semester} · <span className="font-semibold text-[#16A3B2]">{s.kategori}</span>
                       </td>
                       <td className="px-4 py-3 text-slate-600 truncate max-w-xs">{s.kamar}</td>
                       <td className="px-4 py-3 text-slate-600 truncate max-w-xs">{s.dosenPembimbing}</td>
@@ -350,7 +350,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
               <button
                 type="submit"
-                className="px-5 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white font-bold rounded-lg transition-colors shadow-2xs flex items-center gap-2"
+                className="px-5 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white font-bold rounded-lg transition-colors shadow-2xs flex items-center gap-2"
               >
                 <Save className="w-4 h-4" />
                 <span>Simpan Perubahan Konfigurasi</span>

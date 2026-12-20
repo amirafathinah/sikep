@@ -71,7 +71,7 @@ export const RiwayatPengajuanView: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('ajukan')}
-            className="px-4 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg transition-colors"
+            className="px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg transition-colors"
           >
             + Ajukan Baru
           </button>
@@ -109,7 +109,7 @@ export const RiwayatPengajuanView: React.FC = () => {
                     <span aria-hidden="true">·</span>
                     <span>Diajukan {keg.tanggalPengajuan}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="text-[#3977B8] font-medium">
+                    <span className="text-[#16A3B2] font-medium">
                       {keg.kategoriKegiatan} ({keg.tingkatKegiatan})
                     </span>
                   </div>
@@ -236,9 +236,9 @@ export const RiwayatPengajuanView: React.FC = () => {
                           setSelectedPengajuanForSurat(keg.id);
                           setActiveTab('pengajuan_surat');
                         }}
-                        className="px-4 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-2"
+                        className="px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-2"
                       >
-                        <Send className="w-3.5 h-3.5 text-[#E7B64B]" />
+                        <Send className="w-3.5 h-3.5 text-[#6CE0E8]" />
                         <span>AJUKAN SURAT KE SEKRETARIS</span>
                       </button>
                     )}

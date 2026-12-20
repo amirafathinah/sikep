@@ -83,7 +83,7 @@ export const BuktiAkpamModal: React.FC = () => {
 
             <button
               onClick={handlePrint}
-              className="px-3.5 py-1.5 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
+              className="px-3.5 py-1.5 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
               title="Cetak atau Simpan sebagai PDF"
             >
               <Printer className="w-3.5 h-3.5" />
@@ -116,7 +116,7 @@ export const BuktiAkpamModal: React.FC = () => {
               {/* Kop Surat Resmi */}
               <div className="flex items-center gap-5 border-b-2 border-slate-900 pb-4 mb-6">
                 <img
-                  src="/src/assets/images/logo_sikep_unida_1793507891894.jpg"
+                  src="/assets/aistudio/LOGO_DEMA__2__e112e6ed.png"
                   alt="Logo DEMA UNIDA Gontor"
                   referrerPolicy="no-referrer"
                   className="w-20 h-20 object-contain shrink-0"
@@ -125,7 +125,7 @@ export const BuktiAkpamModal: React.FC = () => {
                   <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900 font-sans">
                     DEWAN MAHASISWA (DEMA)
                   </h2>
-                  <h1 className="text-base sm:text-lg font-extrabold uppercase tracking-tight text-[#142B4A] font-sans">
+                  <h1 className="text-base sm:text-lg font-extrabold uppercase tracking-tight text-[#0E5A7F] font-sans">
                     UNIVERSITAS DARUSSALAM GONTOR
                   </h1>
                   <h3 className="text-xs sm:text-sm font-semibold tracking-normal text-slate-800 font-sans">
@@ -178,7 +178,7 @@ export const BuktiAkpamModal: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-3">
                   <span className="text-slate-600 font-medium">Kedudukan dalam Kegiatan</span>
-                  <span className="col-span-2 font-semibold text-[#142B4A]">
+                  <span className="col-span-2 font-semibold text-[#0E5A7F]">
                     : {isLeader ? 'Ketua Tim / Delegasi' : 'Anggota Delegasi'}
                   </span>
                 </div>

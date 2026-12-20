@@ -3,7 +3,6 @@ import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
-import { ScenarioRunnerBanner } from './components/ScenarioRunnerBanner';
 import { MahasiswaDashboard } from './components/mahasiswa/MahasiswaDashboard';
 import { FormPengajuanKegiatan } from './components/mahasiswa/FormPengajuanKegiatan';
 import { RiwayatPengajuanView } from './components/mahasiswa/RiwayatPengajuanView';
@@ -16,17 +15,53 @@ import { SekretarisDashboard } from './components/sekretaris/SekretarisDashboard
 import { SuperAdminDashboard } from './components/superadmin/SuperAdminDashboard';
 import { BuktiAkpamModal } from './components/common/BuktiAkpamModal';
 import { DetailPengajuanModal } from './components/common/DetailPengajuanModal';
+import { LogoutConfirmModal } from './components/common/LogoutConfirmModal';
 import { LoginPage } from './components/auth/LoginPage';
 import { RegisterPage } from './components/auth/RegisterPage';
-import { LogOut, Loader2 } from 'lucide-react';
+import { NotFoundPage } from './components/errors/NotFoundPage';
+import { ErrorBoundary } from './components/errors/ErrorBoundary';
+import { usePageMetadata, type PageMetadata } from './lib/seo';
+import { Loader2 } from 'lucide-react';
 
-type RoutePath = '/login' | '/register' | '/dashboard';
+type RoutePath = '/login' | '/register' | '/dashboard' | '/404';
 
 function normalizePath(pathname: string): RoutePath {
-  if (pathname.startsWith('/register')) return '/register';
-  if (pathname.startsWith('/login')) return '/login';
-  return '/dashboard';
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/' || clean === '/dashboard' || clean.startsWith('/dashboard/')) return '/dashboard';
+  if (clean === '/register') return '/register';
+  if (clean === '/login') return '/login';
+  return '/404';
 }
+
+const ROUTE_METADATA: Record<RoutePath, PageMetadata> = {
+  '/dashboard': {
+    title: 'Dashboard – SIKEP DEMA UNIDA Gontor',
+    description:
+      'Kelola pengajuan kegiatan eksternal, surat izin, pelaporan LPJ, dan bukti AKPAM mahasiswi UNIDA Gontor.',
+    robots: 'noindex, nofollow',
+    canonicalPath: '/dashboard',
+  },
+  '/login': {
+    title: 'Masuk – SIKEP DEMA UNIDA Gontor',
+    description:
+      'Masuk ke portal SIKEP DEMA UNIDA Gontor untuk mengajukan perizinan kegiatan eksternal dan memantau status AKPAM.',
+    robots: 'index, follow',
+    canonicalPath: '/login',
+  },
+  '/register': {
+    title: 'Daftar Akun – SIKEP DEMA UNIDA Gontor',
+    description:
+      'Daftarkan akun mahasiswi baru di SIKEP DEMA UNIDA Gontor untuk akses digital administrasi kegiatan eksternal.',
+    robots: 'index, follow',
+    canonicalPath: '/register',
+  },
+  '/404': {
+    title: '404 Halaman Tidak Ditemukan – SIKEP UNIDA',
+    description:
+      'Halaman yang Anda cari tidak tersedia di SIKEP DEMA UNIDA Gontor. Silakan kembali ke dashboard atau halaman login.',
+    robots: 'noindex, nofollow',
+  },
+};
 
 function MainApp() {
   const { role, setRole, setCurrentStudent, activeTab } = useApp();
@@ -40,8 +75,12 @@ function MainApp() {
   } = useAuth();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [route, setRoute] = useState<RoutePath>(() => normalizePath(window.location.pathname));
   const lastSyncedProfileKey = useRef<string | null>(null);
+
+  usePageMetadata(ROUTE_METADATA[route]);
 
   const navigate = useCallback((nextPath: RoutePath, replace = false) => {
     setRoute(nextPath);
@@ -118,16 +157,31 @@ function MainApp() {
   }, [loading, isSupabaseConfigured, isAuthenticated, isDemoMode, route, navigate]);
 
   const handleLogout = async () => {
-    await signOut();
-    navigate('/login');
+    setIsLoggingOut(true);
+    try {
+      await signOut();
+      setShowLogoutModal(false);
+      navigate('/login');
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-600">
-        <Loader2 className="w-7 h-7 animate-spin text-[#142B4A]" />
+        <Loader2 className="w-7 h-7 animate-spin text-[#0E5A7F]" />
         <p className="text-xs font-medium">Memuat sesi SIKEP DEMA UNIDA...</p>
       </div>
+    );
+  }
+
+  if (route === '/404') {
+    return (
+      <NotFoundPage
+        onNavigateDashboard={() => navigate('/dashboard', true)}
+        onNavigateLogin={() => navigate('/login')}
+      />
     );
   }
 
@@ -163,7 +217,7 @@ function MainApp() {
         case 'prestasi':
           return <RiwayatPrestasiView />;
         case 'profil':
-          return <ProfilSayaView />;
+          return <ProfilSayaView onRequestLogout={() => setShowLogoutModal(true)} />;
         case 'dashboard':
         default:
           return <MahasiswaDashboard />;
@@ -186,49 +240,52 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800">
+    <div className="min-h-screen bg-[#F4F8FA] flex flex-col font-sans text-[#1E2F3D]">
       {/* Top Navigation */}
-      <Navbar onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
+      <Navbar
+        onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+        onRequestLogout={() => setShowLogoutModal(true)}
+      />
 
       {/* Main Workspace Layout */}
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
         <main className="flex-1 p-5 sm:p-7 lg:p-8 min-w-0">
-          <ScenarioRunnerBanner />
           {renderContent()}
         </main>
       </div>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <footer className="border-t border-[#DDE9EE] bg-white/80 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 text-xs text-slate-500 flex items-center justify-center sm:justify-between">
           <p>
-            SIKEP © 2026 Dewan Mahasiswa Universitas Darussalam Gontor.{' '}
-            {isAuthenticated ? 'Terhubung ke Supabase.' : 'Mode Simulasi Terpadu.'}
+            SIKEP © 2026 Dewan Mahasiswa Universitas Darussalam Gontor.
           </p>
-          <button
-            onClick={handleLogout}
-            className="text-slate-600 hover:text-slate-900 font-medium flex items-center gap-1.5"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>{isAuthenticated ? 'Keluar' : 'Halaman Login / Daftar'}</span>
-          </button>
         </div>
       </footer>
 
       <BuktiAkpamModal />
       <DetailPengajuanModal />
+      <LogoutConfirmModal
+        isOpen={showLogoutModal}
+        isLoading={isLoggingOut}
+        userLabel={profile?.nama}
+        onConfirm={handleLogout}
+        onCancel={() => setShowLogoutModal(false)}
+      />
     </div>
   );
 }
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppProvider>
-        <MainApp />
-      </AppProvider>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AppProvider>
+          <MainApp />
+        </AppProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

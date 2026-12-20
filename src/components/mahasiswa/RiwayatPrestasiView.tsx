@@ -32,9 +32,9 @@ export const RiwayatPrestasiView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-[#EAF2FA] rounded-lg border border-[#3977B8]/20">
-          <Trophy className="w-4 h-4 text-[#E7B64B]" />
-          <span className="text-xs font-bold text-[#142B4A]">
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-[#EBF7F9] rounded-lg border border-[#16A3B2]/20">
+          <Trophy className="w-4 h-4 text-[#0D8E9C]" />
+          <span className="text-xs font-bold text-[#0E5A7F]">
             {myPrestasi.length} Prestasi Terdata
           </span>
         </div>
@@ -57,7 +57,7 @@ export const RiwayatPrestasiView: React.FC = () => {
             return (
               <div
                 key={keg.id}
-                className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs hover:border-[#3977B8] transition-all space-y-3"
+                className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs hover:border-[#16A3B2] transition-all space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 uppercase">
@@ -94,9 +94,9 @@ export const RiwayatPrestasiView: React.FC = () => {
                   </span>
                   <button
                     onClick={() => openAkpamModal(keg, currentStudent.nim)}
-                    className="px-3 py-1.5 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
+                    className="px-3 py-1.5 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
                   >
-                    <Award className="w-3.5 h-3.5 text-[#E7B64B]" />
+                    <Award className="w-3.5 h-3.5 text-[#6CE0E8]" />
                     <span>Unduh Bukti AKPAM</span>
                   </button>
                 </div>

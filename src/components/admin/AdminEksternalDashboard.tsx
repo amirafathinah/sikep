@@ -213,7 +213,7 @@ export const AdminEksternalDashboard: React.FC = () => {
     <div className="space-y-7">
       {/* Header */}
       <div className="pb-4 border-b border-slate-200/80">
-        <p className="text-xs font-semibold text-[#3977B8]">
+        <p className="text-xs font-semibold text-[#16A3B2]">
           Bagian Eksternal DEMA UNIDA Gontor
         </p>
         <h2 className="text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
@@ -237,7 +237,7 @@ export const AdminEksternalDashboard: React.FC = () => {
 
             <div className="bg-white p-5 rounded-xl border border-slate-200">
               <span className="text-xs text-slate-500 block">Total Pengajuan</span>
-              <p className="text-2xl font-bold text-[#142B4A] font-mono tabular-nums mt-2">
+              <p className="text-2xl font-bold text-[#0E5A7F] font-mono tabular-nums mt-2">
                 {totalPengajuan}
               </p>
               <span className="text-[11px] text-slate-400 mt-1 block">Semua kategori</span>
@@ -269,33 +269,33 @@ export const AdminEksternalDashboard: React.FC = () => {
           </div>
 
           {/* OSOC Banner */}
-          <div className="bg-[#142B4A] text-white rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="bg-[#0E5A7F] text-white rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1.5 max-w-xl">
-              <p className="text-xs font-semibold text-[#E7B64B]">
+              <p className="text-xs font-semibold text-[#6CE0E8]">
                 One Student One Contribution (OSOC)
               </p>
               <h3 className="text-lg font-bold text-white">
                 Indikator Partisipasi Unik Mahasiswi Berkontribusi
               </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-cyan-50/85 leading-relaxed">
                 Menghitung jumlah mahasiswi unik yang telah memiliki minimal satu kegiatan eksternal dengan laporan terverifikasi sah, tanpa duplikasi ganda.
               </p>
             </div>
 
-            <div className="bg-white/10 rounded-xl p-4 border border-white/15 min-w-[230px] shrink-0 text-center">
+            <div className="bg-white/10 rounded-xl p-4 border border-white/20 min-w-[230px] shrink-0 text-center">
               <div className="flex items-baseline justify-center gap-1.5 font-mono">
-                <span className="text-3xl font-bold text-[#E7B64B] tabular-nums">
+                <span className="text-3xl font-bold text-[#7CE0E8] tabular-nums">
                   {osocCount}
                 </span>
-                <span className="text-xs text-slate-300">/ {targetOsoc} Mahasiswi</span>
+                <span className="text-xs text-cyan-50/80">/ {targetOsoc} Mahasiswi</span>
               </div>
-              <div className="w-full bg-black/30 h-2 rounded-full mt-2.5 overflow-hidden">
+              <div className="w-full bg-black/25 h-2 rounded-full mt-2.5 overflow-hidden">
                 <div
-                  className="bg-[#E7B64B] h-full rounded-full transition-all duration-500"
+                  className="bg-[#7CE0E8] h-full rounded-full transition-all duration-500"
                   style={{ width: `${Math.min(osocPercentage, 100)}%` }}
                 />
               </div>
-              <span className="text-[11px] text-slate-300 mt-2 block">
+              <span className="text-[11px] text-cyan-50/85 mt-2 block">
                 {osocPercentage}% Capaian Kontribusi Unik
               </span>
             </div>
@@ -327,7 +327,7 @@ export const AdminEksternalDashboard: React.FC = () => {
                       </div>
                       <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                         <div
-                          className="bg-[#3977B8] h-full rounded-full"
+                          className="bg-[#16A3B2] h-full rounded-full"
                           style={{ width: `${percentage}%` }}
                         />
                       </div>
@@ -383,7 +383,7 @@ export const AdminEksternalDashboard: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-4 pt-1">
                 <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-100">
-                  <span className="text-xs text-[#3977B8] font-semibold block">Prestasi</span>
+                  <span className="text-xs text-[#16A3B2] font-semibold block">Prestasi</span>
                   <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums mt-1 block">
                     {kategoriCounts.Prestasi}
                   </span>
@@ -481,7 +481,7 @@ export const AdminEksternalDashboard: React.FC = () => {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari nama / NIM / kegiatan..."
-                    className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] w-48 sm:w-56"
+                    className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] w-48 sm:w-56"
                   />
                 </div>
 
@@ -545,7 +545,7 @@ export const AdminEksternalDashboard: React.FC = () => {
                           <p className="font-medium text-slate-900 line-clamp-1">
                             {keg.namaKegiatan}
                           </p>
-                          <p className="text-[11px] text-[#3977B8] mt-0.5">
+                          <p className="text-[11px] text-[#16A3B2] mt-0.5">
                             {keg.kategoriKegiatan} · {keg.tingkatKegiatan}
                           </p>
                         </td>
@@ -625,7 +625,7 @@ export const AdminEksternalDashboard: React.FC = () => {
                   <span>·</span>
                   <span>{keg.tanggalPengajuan}</span>
                   <span>·</span>
-                  <span className="text-[#3977B8] font-medium">
+                  <span className="text-[#16A3B2] font-medium">
                     {keg.kategoriKegiatan} ({keg.tingkatKegiatan})
                   </span>
                 </div>
@@ -695,7 +695,7 @@ export const AdminEksternalDashboard: React.FC = () => {
                   {keg.status !== 'disetujui' ? (
                     <button
                       onClick={() => handleOpenReview(keg, 'pengajuan')}
-                      className="px-4 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg transition-colors"
+                      className="px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg transition-colors"
                     >
                       Tinjau & Ambil Keputusan
                     </button>
@@ -831,14 +831,14 @@ export const AdminEksternalDashboard: React.FC = () => {
                 <h4 className="font-bold text-slate-900 text-sm">{keg.namaKegiatan}</h4>
                 <p className="text-xs text-slate-600">
                   Ketua: <span className="font-medium text-slate-800">{keg.pengaju.nama}</span> ({keg.pengaju.nim} · {keg.pengaju.prodi}) ·{' '}
-                  <span className="font-mono text-[#3977B8]">{keg.pengaju.telegramId}</span>
+                  <span className="font-mono text-[#16A3B2]">{keg.pengaju.telegramId}</span>
                 </p>
               </div>
 
               <div className="flex items-center gap-2.5 shrink-0">
                 <button
                   onClick={() => handleSendTelegramReminder(keg)}
-                  className="px-4 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white font-semibold text-xs rounded-lg transition-colors inline-flex items-center gap-1.5"
+                  className="px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white font-semibold text-xs rounded-lg transition-colors inline-flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>
@@ -868,7 +868,7 @@ export const AdminEksternalDashboard: React.FC = () => {
                 className="bg-white p-6 rounded-xl border border-slate-200 space-y-3"
               >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#3977B8]">
+                  <span className="font-semibold text-[#16A3B2]">
                     {keg.kategoriKegiatan} · {keg.tingkatKegiatan}
                   </span>
                   <span className="font-mono text-slate-400">
@@ -897,9 +897,9 @@ export const AdminEksternalDashboard: React.FC = () => {
                   </span>
                   <button
                     onClick={() => openAkpamModal(keg)}
-                    className="px-3.5 py-1.5 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5"
+                    className="px-3.5 py-1.5 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5"
                   >
-                    <Award className="w-3.5 h-3.5 text-[#E7B64B]" />
+                    <Award className="w-3.5 h-3.5 text-[#6CE0E8]" />
                     <span>Lihat Sertifikat AKPAM</span>
                   </button>
                 </div>
@@ -943,7 +943,7 @@ export const AdminEksternalDashboard: React.FC = () => {
                   value={catatanRevisiInput}
                   onChange={(e) => setCatatanRevisiInput(e.target.value)}
                   placeholder="Isi catatan apabila meminta revisi berkas atau alasan penolakan..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                 />
               </div>
 

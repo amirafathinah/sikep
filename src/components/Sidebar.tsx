@@ -93,12 +93,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       )}
 
       <aside
-        className={`fixed lg:static top-0 bottom-0 left-0 z-40 w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ease-in-out ${
+        className={`fixed lg:sticky top-0 lg:top-16 bottom-0 lg:bottom-auto left-0 z-40 w-64 lg:h-[calc(100vh-4rem)] lg:self-start shrink-0 bg-white/85 backdrop-blur-xl border-r border-[#DDE9EE] flex flex-col transition-transform duration-200 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         <div className="px-5 pt-6 pb-3">
-          <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          <p className="text-[11px] font-medium text-slate-400 tracking-wide">
             Menu Navigasi
           </p>
         </div>
@@ -111,16 +111,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <button
                 key={item.id}
                 onClick={() => handleNavClick(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-medium transition-colors group ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all group ${
                   isActive
-                    ? 'bg-[#142B4A] text-white'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    ? 'bg-[#0E5A7F] text-white shadow-[0_8px_18px_-8px_rgba(14, 90, 127,0.45)]'
+                    : 'text-slate-600 hover:text-[#0E5A7F] hover:bg-[#EBF7F9]/80'
                 }`}
               >
                 <div className="flex items-center gap-3 truncate">
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-[#E7B64B]' : 'text-slate-400 group-hover:text-slate-700'
+                      isActive ? 'text-[#7CE0E8]' : 'text-slate-400 group-hover:text-[#16A3B2]'
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
@@ -130,8 +130,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                   <span
                     className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums shrink-0 ml-2 ${
                       isActive
-                        ? 'bg-[#E7B64B] text-[#142B4A]'
-                        : 'bg-rose-100 text-rose-700'
+                        ? 'bg-[#7CE0E8] text-[#0E5A7F]'
+                        : 'bg-rose-50 text-rose-600'
                     }`}
                   >
                     {item.badge}
@@ -142,8 +142,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-100 text-[11px] text-slate-500">
-          <p className="font-semibold text-slate-700">Kantor DEMA UNIDA</p>
+        <div className="p-4 border-t border-[#DDE9EE] text-[11px] text-slate-500">
+          <p className="font-semibold text-[#0E5A7F]">Kantor DEMA UNIDA</p>
           <p className="mt-0.5 leading-relaxed">
             Pengambilan surat fisik pukul 13.00–17.00 WIB di Gedung Utama Lt. 2.
           </p>

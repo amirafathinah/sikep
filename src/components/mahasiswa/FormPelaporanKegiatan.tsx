@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
+import { FileUploadField } from '../common/FileUploadField';
 import {
   FileCheck2,
   Calendar,
@@ -21,6 +23,7 @@ export const FormPelaporanKegiatan: React.FC = () => {
     submitLaporan,
     setActiveTab,
   } = useApp();
+  const { user } = useAuth();
 
   // Find activities eligible for reporting
   const eligibleActivities = pengajuanList.filter(
@@ -50,25 +53,10 @@ export const FormPelaporanKegiatan: React.FC = () => {
   const [prestasiCapaian, setPrestasiCapaian] = useState('');
   const [urlLamanPenyelenggara, setUrlLamanPenyelenggara] = useState('');
 
-  // Uploaded mock files
-  const [suratIzinPenyelenggara, setSuratIzinPenyelenggara] = useState<DokumenFile>({
-    name: 'Surat_Izin_dan_Sertifikat_Penyelenggara.pdf',
-    url: '#',
-    size: '1.4 MB',
-    uploadDate: new Date().toLocaleDateString('id-ID'),
-  });
-  const [scanLpj, setScanLpj] = useState<DokumenFile>({
-    name: 'LPJ_Lengkap_Kegiatan_Eksternal_2026.pdf',
-    url: '#',
-    size: '4.2 MB',
-    uploadDate: new Date().toLocaleDateString('id-ID'),
-  });
-  const [fotoUpp, setFotoUpp] = useState<DokumenFile>({
-    name: 'Dokumentasi_UPP_Penyerahan_Penghargaan.jpg',
-    url: '#',
-    size: '2.1 MB',
-    uploadDate: new Date().toLocaleDateString('id-ID'),
-  });
+  // Berkas laporan asli (PDF / Foto)
+  const [suratIzinPenyelenggara, setSuratIzinPenyelenggara] = useState<DokumenFile | null>(null);
+  const [scanLpj, setScanLpj] = useState<DokumenFile | null>(null);
+  const [fotoUpp, setFotoUpp] = useState<DokumenFile | null>(null);
 
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState(false);
@@ -92,6 +80,10 @@ export const FormPelaporanKegiatan: React.FC = () => {
     }
     if (!urlLamanPenyelenggara.trim()) {
       setErrorMsg('Harap masukkan URL laman resmi penyelenggara / pengumuman hasil.');
+      return;
+    }
+    if (!suratIzinPenyelenggara || !scanLpj || !fotoUpp) {
+      setErrorMsg('Harap unggah seluruh 3 berkas laporan (PDF / foto dokumentasi UPP).');
       return;
     }
 
@@ -127,7 +119,7 @@ export const FormPelaporanKegiatan: React.FC = () => {
         </p>
         <button
           onClick={() => setActiveTab('riwayat')}
-          className="px-4 py-2 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg"
+          className="px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg"
         >
           Lihat Riwayat & Bukti AKPAM
         </button>
@@ -205,7 +197,7 @@ export const FormPelaporanKegiatan: React.FC = () => {
                 <span className="text-slate-400 block text-[10px] uppercase font-semibold">
                   Kategori & Tingkat
                 </span>
-                <span className="font-medium text-[#3977B8]">
+                <span className="font-medium text-[#16A3B2]">
                   {activeKegiatan.kategoriKegiatan} · {activeKegiatan.tingkatKegiatan}
                 </span>
               </div>
@@ -236,7 +228,7 @@ export const FormPelaporanKegiatan: React.FC = () => {
                 <select
                   value={pelaksanaan}
                   onChange={(e) => setPelaksanaan(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8] bg-white font-medium"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] bg-white font-medium"
                 >
                   <option value="Luring/Onsite">Luring / Onsite (Tatap Muka)</option>
                   <option value="Daring/Online">Daring / Online</option>
@@ -249,7 +241,7 @@ export const FormPelaporanKegiatan: React.FC = () => {
                   type="date"
                   value={tanggalMulai}
                   onChange={(e) => setTanggalMulai(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                   required
                 />
               </div>
@@ -260,7 +252,7 @@ export const FormPelaporanKegiatan: React.FC = () => {
                   type="date"
                   value={tanggalSelesai}
                   onChange={(e) => setTanggalSelesai(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                   required
                 />
               </div>
@@ -276,7 +268,7 @@ export const FormPelaporanKegiatan: React.FC = () => {
                 value={prestasiCapaian}
                 onChange={(e) => setPrestasiCapaian(e.target.value)}
                 placeholder="cth: Juara 1 Tingkat Nasional / Finalis / Best Speaker / Peserta Terpilih"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
               />
             </div>
 
@@ -292,7 +284,7 @@ export const FormPelaporanKegiatan: React.FC = () => {
                   value={urlLamanPenyelenggara}
                   onChange={(e) => setUrlLamanPenyelenggara(e.target.value)}
                   placeholder="https://penyelenggara.ac.id/pengumuman-juara"
-                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#3977B8]"
+                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2]"
                   required
                 />
               </div>
@@ -305,50 +297,33 @@ export const FormPelaporanKegiatan: React.FC = () => {
               </span>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {/* 1. Surat Izin Penyelenggara */}
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800 text-[11px]">
-                      1. Surat Keterangan Penyelenggara
-                    </span>
-                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-medium">
-                      Siap
-                    </span>
-                  </div>
-                  <div className="p-2 bg-white rounded border border-slate-200 text-[11px] truncate font-mono text-slate-700">
-                    {suratIzinPenyelenggara.name}
-                  </div>
-                </div>
+                <FileUploadField
+                  label="1. Surat Keterangan"
+                  description="Surat / sertifikat penyelenggara (PDF)"
+                  value={suratIzinPenyelenggara}
+                  onChange={setSuratIzinPenyelenggara}
+                  folder="laporan"
+                  userId={user?.id}
+                />
 
-                {/* 2. Pindaian LPJ */}
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800 text-[11px]">
-                      2. Pindaian LPJ Lengkap
-                    </span>
-                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-medium">
-                      Siap
-                    </span>
-                  </div>
-                  <div className="p-2 bg-white rounded border border-slate-200 text-[11px] truncate font-mono text-slate-700">
-                    {scanLpj.name}
-                  </div>
-                </div>
+                <FileUploadField
+                  label="2. Pindaian LPJ Lengkap"
+                  description="Laporan pertanggungjawaban (PDF)"
+                  value={scanLpj}
+                  onChange={setScanLpj}
+                  folder="laporan"
+                  userId={user?.id}
+                />
 
-                {/* 3. Foto UPP */}
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800 text-[11px]">
-                      3. Foto Penyerahan & UPP
-                    </span>
-                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-medium">
-                      Siap
-                    </span>
-                  </div>
-                  <div className="p-2 bg-white rounded border border-slate-200 text-[11px] truncate font-mono text-slate-700">
-                    {fotoUpp.name}
-                  </div>
-                </div>
+                <FileUploadField
+                  label="3. Foto Penyerahan / UPP"
+                  description="Dokumentasi foto atau PDF"
+                  value={fotoUpp}
+                  onChange={setFotoUpp}
+                  folder="laporan"
+                  userId={user?.id}
+                  acceptImages
+                />
               </div>
             </div>
           </div>

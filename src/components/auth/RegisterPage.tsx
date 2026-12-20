@@ -138,47 +138,67 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-20 pointer-events-none">
+    <div className="min-h-screen relative overflow-hidden bg-[#EAF5F8] flex flex-col justify-between">
+      {/* Soft Luminous Campus Backdrop */}
+      <div className="absolute inset-0 pointer-events-none">
         <img
           src="/src/assets/images/campus_unida_banner_1793507892989.jpg"
-          alt="Latar belakang kampus UNIDA Gontor"
+          alt="Kampus Universitas Darussalam Gontor"
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover blur-xs"
+          className="w-full h-full object-cover scale-105 opacity-28 blur-[3px]"
         />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#E5F4F7]/90 via-[#F2F8FA]/84 to-[#E1F3F5]/88" />
+        <div className="absolute -top-32 -left-24 w-[440px] h-[440px] rounded-full bg-[#B3DCEB]/45 blur-[90px]" />
+        <div className="absolute bottom-0 -right-24 w-[440px] h-[440px] rounded-full bg-[#9FE0E8]/40 blur-[95px]" />
       </div>
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-lg relative z-10 text-center">
-        <div className="flex justify-center">
+      {/* Minimal Top Bar */}
+      <header className="relative z-10 w-full max-w-5xl mx-auto px-5 sm:px-8 pt-6 flex items-center justify-between">
+        <div className="flex items-center gap-3">
           <img
-            src="/src/assets/images/logo_sikep_unida_1793507891894.jpg"
+            src="/assets/aistudio/LOGO_DEMA__2__e112e6ed.png"
             alt="Logo DEMA UNIDA Gontor"
             referrerPolicy="no-referrer"
-            className="w-16 h-16 rounded-full shadow-lg border-2 border-[#E7B64B] bg-white p-1"
+            className="w-11 h-11 object-contain drop-shadow-xs"
           />
+          <span className="font-bold text-lg text-[#0E5A7F] tracking-tight whitespace-nowrap">
+            SIKEP
+          </span>
         </div>
-        <h1 className="mt-3 text-2xl font-bold text-white tracking-tight">
-          Daftar Akun SIKEP
-        </h1>
-        <p className="mt-1 text-xs text-slate-300">
-          Profil mahasiswi akan dibuat otomatis di database saat pendaftaran selesai.
-        </p>
-      </div>
 
-      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-lg relative z-10">
-        <div className="bg-white py-7 px-6 sm:px-8 shadow-2xl rounded-2xl border border-slate-200 space-y-5">
+        <button
+          type="button"
+          onClick={onNavigateLogin}
+          className="px-4 py-2 rounded-xl text-xs font-semibold text-[#0E5A7F] glass-tile hover:bg-white/75 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Kembali ke Login</span>
+        </button>
+      </header>
+
+      <main className="relative z-10 w-full max-w-lg mx-auto px-5 sm:px-6 py-8 flex-1 flex flex-col justify-center">
+        <div className="text-center mb-6">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#0E5A7F] tracking-tight">
+            Buat Akun Mahasiswi
+          </h1>
+          <p className="mt-1.5 text-xs text-slate-600">
+            Lengkapi data berikut untuk mengakses layanan kegiatan eksternal DEMA UNIDA Gontor.
+          </p>
+        </div>
+
+        <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-5">
           {!isSupabaseConfigured && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 leading-relaxed">
+            <div className="p-3 bg-[#EBF7F9]/90 border border-[#16A3B2]/30 rounded-2xl text-[11px] text-[#0E5A7F] leading-relaxed">
               Supabase belum terhubung. Tambahkan{' '}
               <span className="font-mono font-semibold">VITE_SUPABASE_URL</span> dan{' '}
-              <span className="font-mono font-semibold">VITE_SUPABASE_ANON_KEY</span> terlebih dahulu agar pendaftaran dapat disimpan.
+              <span className="font-mono font-semibold">VITE_SUPABASE_ANON_KEY</span> terlebih dahulu agar pendaftaran tersimpan.
             </div>
           )}
 
           {formError && (
             <div
               role="alert"
-              className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-start gap-2.5"
+              className="p-3 bg-rose-50/90 border border-rose-200/80 rounded-2xl text-xs text-rose-800 flex items-start gap-2.5"
             >
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{formError}</span>
@@ -187,7 +207,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
           {successMessage ? (
             <div className="space-y-4 py-2">
-              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-start gap-3">
+              <div className="p-4 bg-emerald-50/90 border border-emerald-200/80 rounded-2xl text-xs text-emerald-900 flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold text-sm">Akun Berhasil Dibuat</p>
@@ -197,7 +217,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateLogin}
-                className="w-full py-2.5 bg-[#142B4A] hover:bg-[#1f3c64] text-white text-xs font-semibold rounded-lg transition-colors"
+                className="w-full py-3 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-xl transition-colors"
               >
                 Kembali ke Halaman Masuk
               </button>
@@ -205,11 +225,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-4 text-xs">
               <div>
-                <label htmlFor="reg-nama" className="block font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="reg-nama" className="block font-medium text-[#0E5A7F] mb-1.5">
                   Nama Lengkap
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                   <input
                     id="reg-nama"
                     type="text"
@@ -219,10 +239,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                       clearError('nama');
                     }}
                     placeholder="Contoh: Amira Fathinah"
-                    className={`w-full pl-9 pr-3 py-2.5 rounded-lg border focus:outline-none focus:ring-2 ${
+                    className={`glass-input w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 transition-all ${
                       fieldErrors.nama
-                        ? 'border-rose-400 focus:ring-rose-200'
-                        : 'border-slate-300 focus:border-[#3977B8] focus:ring-[#3977B8]/20'
+                        ? 'border-rose-300 focus:ring-rose-200'
+                        : 'border-white/90 focus:border-[#16A3B2]/60 focus:ring-[#16A3B2]/15'
                     }`}
                   />
                 </div>
@@ -233,7 +253,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="reg-nim" className="block font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="reg-nim" className="block font-medium text-[#0E5A7F] mb-1.5">
                     NIM
                   </label>
                   <input
@@ -246,10 +266,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                       clearError('nim');
                     }}
                     placeholder="432021611001"
-                    className={`w-full px-3 py-2.5 font-mono rounded-lg border focus:outline-none focus:ring-2 ${
+                    className={`glass-input w-full px-3.5 py-2.5 font-mono rounded-xl border text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 transition-all ${
                       fieldErrors.nim
-                        ? 'border-rose-400 focus:ring-rose-200'
-                        : 'border-slate-300 focus:border-[#3977B8] focus:ring-[#3977B8]/20'
+                        ? 'border-rose-300 focus:ring-rose-200'
+                        : 'border-white/90 focus:border-[#16A3B2]/60 focus:ring-[#16A3B2]/15'
                     }`}
                   />
                   {fieldErrors.nim && (
@@ -258,7 +278,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="reg-semester" className="block font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="reg-semester" className="block font-medium text-[#0E5A7F] mb-1.5">
                     Semester
                   </label>
                   <select
@@ -268,7 +288,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                       setSemester(Number(e.target.value));
                       clearError('semester');
                     }}
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-[#3977B8] focus:ring-2 focus:ring-[#3977B8]/20"
+                    className="glass-input w-full px-3.5 py-2.5 rounded-xl border border-white/90 text-slate-800 focus:outline-none focus:bg-white focus:border-[#16A3B2]/60 focus:ring-2 focus:ring-[#16A3B2]/15 transition-all"
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
                       <option key={s} value={s}>
@@ -280,11 +300,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               </div>
 
               <div>
-                <label htmlFor="reg-prodi" className="block font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="reg-prodi" className="block font-medium text-[#0E5A7F] mb-1.5">
                   Program Studi
                 </label>
                 <div className="relative">
-                  <GraduationCap className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <GraduationCap className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                   <select
                     id="reg-prodi"
                     value={prodi}
@@ -292,7 +312,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                       setProdi(e.target.value);
                       clearError('prodi');
                     }}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-[#3977B8] focus:ring-2 focus:ring-[#3977B8]/20"
+                    className="glass-input w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-white/90 text-slate-800 focus:outline-none focus:bg-white focus:border-[#16A3B2]/60 focus:ring-2 focus:ring-[#16A3B2]/15 transition-all"
                   >
                     {PRODI_LIST.map((item) => (
                       <option key={item} value={item}>
@@ -307,11 +327,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               </div>
 
               <div>
-                <label htmlFor="reg-email" className="block font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="reg-email" className="block font-medium text-[#0E5A7F] mb-1.5">
                   Alamat Email
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                   <input
                     id="reg-email"
                     type="email"
@@ -321,11 +341,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                       setEmail(e.target.value);
                       clearError('email');
                     }}
-                    placeholder="amira@student.unida.gontor.ac.id"
-                    className={`w-full pl-9 pr-3 py-2.5 rounded-lg border focus:outline-none focus:ring-2 ${
+                    placeholder="nama@student.unida.gontor.ac.id"
+                    className={`glass-input w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 transition-all ${
                       fieldErrors.email
-                        ? 'border-rose-400 focus:ring-rose-200'
-                        : 'border-slate-300 focus:border-[#3977B8] focus:ring-[#3977B8]/20'
+                        ? 'border-rose-300 focus:ring-rose-200'
+                        : 'border-white/90 focus:border-[#16A3B2]/60 focus:ring-[#16A3B2]/15'
                     }`}
                   />
                 </div>
@@ -336,11 +356,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="reg-password" className="block font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="reg-password" className="block font-medium text-[#0E5A7F] mb-1.5">
                     Kata Sandi
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                     <input
                       id="reg-password"
                       type={showPassword ? 'text' : 'password'}
@@ -351,16 +371,16 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                         clearError('password');
                       }}
                       placeholder="Min. 8 karakter"
-                      className={`w-full pl-9 pr-9 py-2.5 rounded-lg border focus:outline-none focus:ring-2 ${
+                      className={`glass-input w-full pl-10 pr-9 py-2.5 rounded-xl border text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 transition-all ${
                         fieldErrors.password
-                          ? 'border-rose-400 focus:ring-rose-200'
-                          : 'border-slate-300 focus:border-[#3977B8] focus:ring-[#3977B8]/20'
+                          ? 'border-rose-300 focus:ring-rose-200'
+                          : 'border-white/90 focus:border-[#16A3B2]/60 focus:ring-[#16A3B2]/15'
                       }`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-2.5 top-2 p-0.5 text-slate-400 hover:text-slate-600"
+                      className="absolute right-2.5 top-2.5 p-0.5 text-slate-400 hover:text-[#0E5A7F]"
                       aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -372,11 +392,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="reg-confirm" className="block font-semibold text-slate-700 mb-1.5">
-                    Konfirmasi Kata Sandi
+                  <label htmlFor="reg-confirm" className="block font-medium text-[#0E5A7F] mb-1.5">
+                    Konfirmasi Sandi
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                     <input
                       id="reg-confirm"
                       type={showPassword ? 'text' : 'password'}
@@ -387,10 +407,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                         clearError('confirmPassword');
                       }}
                       placeholder="Ulangi kata sandi"
-                      className={`w-full pl-9 pr-3 py-2.5 rounded-lg border focus:outline-none focus:ring-2 ${
+                      className={`glass-input w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 transition-all ${
                         fieldErrors.confirmPassword
-                          ? 'border-rose-400 focus:ring-rose-200'
-                          : 'border-slate-300 focus:border-[#3977B8] focus:ring-[#3977B8]/20'
+                          ? 'border-rose-300 focus:ring-rose-200'
+                          : 'border-white/90 focus:border-[#16A3B2]/60 focus:ring-[#16A3B2]/15'
                       }`}
                     />
                   </div>
@@ -403,7 +423,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2.5 px-4 bg-[#142B4A] hover:bg-[#1f3c64] disabled:opacity-60 text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 mt-2"
+                className="w-full py-3 px-4 bg-[#0E5A7F] hover:bg-[#0A4665] disabled:opacity-60 text-white font-semibold rounded-xl shadow-[0_10px_24px_-10px_rgba(14, 90, 127,0.45)] transition-all flex items-center justify-center gap-2 mt-2"
               >
                 {isSubmitting ? (
                   <>
@@ -416,19 +436,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               </button>
             </form>
           )}
-
-          <div className="pt-3 border-t border-slate-100 text-center">
-            <button
-              type="button"
-              onClick={onNavigateLogin}
-              className="text-xs font-semibold text-slate-600 hover:text-[#142B4A] inline-flex items-center gap-1.5"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Sudah punya akun? Kembali ke Login</span>
-            </button>
-          </div>
         </div>
-      </div>
+      </main>
+
+      <footer className="relative z-10 w-full max-w-5xl mx-auto px-5 sm:px-8 pb-6 text-center text-[11px] text-slate-500">
+        Universitas Darussalam Gontor · Dewan Mahasiswa (DEMA) 2026
+      </footer>
     </div>
   );
 };

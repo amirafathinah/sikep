@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { isOpenableDocumentUrl } from '../../lib/storage';
 import {
   X,
   Calendar,
@@ -34,10 +35,10 @@ export const DetailPengajuanModal: React.FC = () => {
     <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl my-auto overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="p-4 sm:p-5 bg-[#142B4A] text-white flex items-center justify-between">
+        <div className="p-4 sm:p-5 bg-[#0E5A7F] text-white flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/10 text-[#E7B64B] font-bold">
+              <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/10 text-[#6CE0E8] font-bold">
                 {keg.noRegistrasi}
               </span>
               <span className="text-xs text-slate-300">· Diajukan {keg.tanggalPengajuan}</span>
@@ -97,7 +98,7 @@ export const DetailPengajuanModal: React.FC = () => {
               </div>
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-semibold">Kategori & Tingkat</span>
-                <span className="font-medium text-[#3977B8]">
+                <span className="font-medium text-[#16A3B2]">
                   {keg.kategoriKegiatan} · Tingkat {keg.tingkatKegiatan}
                 </span>
               </div>
@@ -152,34 +153,39 @@ export const DetailPengajuanModal: React.FC = () => {
               Dokumen Persyaratan Awal
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div className="p-2.5 bg-slate-50 rounded border border-slate-200 flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-bold block text-slate-800">Surat Tugas Mahasiswa</span>
-                  <span className="text-[10px] text-slate-500 font-mono">{keg.dokumen.suratTugasMahasiswa.name}</span>
+              {[
+                { label: 'Surat Tugas Mahasiswa', file: keg.dokumen.suratTugasMahasiswa },
+                { label: 'Surat Tugas Dosen', file: keg.dokumen.suratTugasDosen },
+                { label: 'Proposal / Rundown', file: keg.dokumen.proposalKegiatan },
+                { label: 'SK Penerimaan / LoA', file: keg.dokumen.skLoa },
+              ].map(({ label, file }) => (
+                <div
+                  key={label}
+                  className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-bold block text-slate-800">{label}</span>
+                    <span className="text-[10px] text-slate-500 font-mono block truncate">
+                      {file.name}
+                    </span>
+                  </div>
+                  {isOpenableDocumentUrl(file.url) ? (
+                    <a
+                      href={file.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0E5A7F] bg-[#EBF7F9] hover:bg-[#d7eff3] px-2 py-1 rounded-md shrink-0 transition-colors"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Buka</span>
+                    </a>
+                  ) : (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0">
+                      Tervalidasi
+                    </span>
+                  )}
                 </div>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Tervalidasi</span>
-              </div>
-              <div className="p-2.5 bg-slate-50 rounded border border-slate-200 flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-bold block text-slate-800">Surat Tugas Dosen</span>
-                  <span className="text-[10px] text-slate-500 font-mono">{keg.dokumen.suratTugasDosen.name}</span>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Tervalidasi</span>
-              </div>
-              <div className="p-2.5 bg-slate-50 rounded border border-slate-200 flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-bold block text-slate-800">Proposal / Rundown</span>
-                  <span className="text-[10px] text-slate-500 font-mono">{keg.dokumen.proposalKegiatan.name}</span>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Tervalidasi</span>
-              </div>
-              <div className="p-2.5 bg-slate-50 rounded border border-slate-200 flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-bold block text-slate-800">SK Penerimaan / LoA</span>
-                  <span className="text-[10px] text-slate-500 font-mono">{keg.dokumen.skLoa.name}</span>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Tervalidasi</span>
-              </div>
+              ))}
             </div>
           </div>
 
@@ -230,7 +236,7 @@ export const DetailPengajuanModal: React.FC = () => {
                       step.status === 'completed'
                         ? 'bg-emerald-600 text-white'
                         : step.status === 'current'
-                        ? 'bg-[#3977B8] text-white ring-2 ring-[#3977B8]/30'
+                        ? 'bg-[#16A3B2] text-white ring-2 ring-[#16A3B2]/30'
                         : step.status === 'rejected'
                         ? 'bg-rose-600 text-white'
                         : 'bg-slate-200 text-slate-600'
