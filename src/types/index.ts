@@ -2,6 +2,22 @@ export type UserRole = 'mahasiswa' | 'admin_eksternal' | 'sekretaris' | 'super_a
 
 export type KategoriMahasiswa = 'CR' | 'CG 1' | 'CG 2' | 'CG 3' | 'CG 4';
 
+export const KATEGORI_CODES: Record<KategoriMahasiswa, string> = {
+  CR: 'CR',
+  'CG 1': 'CG1',
+  'CG 2': 'CG2',
+  'CG 3': 'CG3',
+  'CG 4': 'CG4',
+};
+
+export const KATEGORI_LABELS: Record<KategoriMahasiswa, string> = {
+  CR: 'Reguler',
+  'CG 1': 'Guru GP 1',
+  'CG 2': 'Guru GP 2',
+  'CG 3': 'Guru GP 3',
+  'CG 4': 'Guru GP 4',
+};
+
 export interface Mahasiswa {
   id: string;
   nim: string;

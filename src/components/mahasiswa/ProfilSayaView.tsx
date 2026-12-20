@@ -1,7 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
-import type { KategoriMahasiswa } from '../../types';
+import { uploadAvatarFile } from '../../lib/storage';
+import {
+  type KategoriMahasiswa,
+  KATEGORI_CODES,
+  KATEGORI_LABELS,
+} from '../../types';
 import {
   Users,
   Award,
@@ -12,6 +17,8 @@ import {
   AlertCircle,
   Loader2,
   LogOut,
+  Camera,
+  Trash2,
 } from 'lucide-react';
 
 const KATEGORI_OPTIONS: KategoriMahasiswa[] = ['CR', 'CG 1', 'CG 2', 'CG 3', 'CG 4'];
@@ -22,10 +29,12 @@ interface ProfilSayaViewProps {
 
 export const ProfilSayaView: React.FC<ProfilSayaViewProps> = ({ onRequestLogout }) => {
   const { currentStudent, setCurrentStudent, prodiList, pengajuanList } = useApp();
-  const { isAuthenticated, updateProfile } = useAuth();
+  const { user, isAuthenticated, updateProfile, updateAvatarUrl } = useAuth();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [form, setForm] = useState({
@@ -161,6 +170,60 @@ export const ProfilSayaView: React.FC<ProfilSayaViewProps> = ({ onRequestLogout 
     }
   };
 
+  const handleAvatarSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setFeedback(null);
+    setIsUploadingAvatar(true);
+    try {
+      const result = await uploadAvatarFile(file, user?.id);
+      if (result.error || !result.url) {
+        setFeedback({ type: 'error', text: result.error || 'Gagal mengunggah foto profil.' });
+        return;
+      }
+
+      if (isAuthenticated && result.storedInSupabase) {
+        const { error } = await updateAvatarUrl(result.url);
+        if (error) {
+          setFeedback({ type: 'error', text: error });
+          return;
+        }
+      }
+
+      setCurrentStudent({ ...currentStudent, avatar: result.url });
+      setFeedback({
+        type: 'success',
+        text: result.notice
+          ? result.notice
+          : result.storedInSupabase
+          ? 'Foto profil berhasil diperbarui dan tersimpan ke Supabase.'
+          : 'Foto profil berhasil diperbarui.',
+      });
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setFeedback(null);
+    setIsUploadingAvatar(true);
+    try {
+      if (isAuthenticated) {
+        const { error } = await updateAvatarUrl(null);
+        if (error) {
+          setFeedback({ type: 'error', text: error });
+          return;
+        }
+      }
+      setCurrentStudent({ ...currentStudent, avatar: undefined });
+      setFeedback({ type: 'success', text: 'Foto profil berhasil dihapus.' });
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Feedback Alert */}
@@ -192,10 +255,56 @@ export const ProfilSayaView: React.FC<ProfilSayaViewProps> = ({ onRequestLogout 
       {/* Profile Card Header */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="h-32 bg-[#0E5A7F] relative">
-          <div className="absolute -bottom-10 left-6">
-            <div className="w-20 h-20 rounded-full border-4 border-white bg-[#16A3B2] text-white flex items-center justify-center font-bold text-2xl shadow-md">
-              {currentStudent.nama.charAt(0).toUpperCase()}
+          <div className="absolute -bottom-10 left-6 flex items-end gap-2">
+            <div className="relative group">
+              <div className="w-20 h-20 rounded-full border-4 border-white bg-[#16A3B2] text-white flex items-center justify-center font-bold text-2xl shadow-md overflow-hidden">
+                {currentStudent.avatar ? (
+                  <img
+                    src={currentStudent.avatar}
+                    alt={`Foto profil ${currentStudent.nama}`}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  currentStudent.nama.charAt(0).toUpperCase()
+                )}
+              </div>
+
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarSelected}
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                disabled={isUploadingAvatar}
+                onClick={() => avatarInputRef.current?.click()}
+                title="Ubah foto profil (JPG/PNG/WebP, maks. 2 MB)"
+                aria-label="Ubah foto profil"
+                className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-[#0E5A7F] hover:bg-[#0A4665] text-white border-2 border-white shadow-sm flex items-center justify-center transition-colors disabled:opacity-60"
+              >
+                {isUploadingAvatar ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Camera className="w-3.5 h-3.5" />
+                )}
+              </button>
             </div>
+
+            {currentStudent.avatar && (
+              <button
+                type="button"
+                disabled={isUploadingAvatar}
+                onClick={handleRemoveAvatar}
+                title="Hapus foto profil"
+                className="mb-1 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/95 hover:bg-rose-50 text-rose-600 border border-slate-200 text-[10px] font-semibold shadow-2xs transition-colors disabled:opacity-60"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Hapus PP</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -206,8 +315,8 @@ export const ProfilSayaView: React.FC<ProfilSayaViewProps> = ({ onRequestLogout 
                 <h2 className="text-xl font-bold text-slate-900">
                   {currentStudent.nama}
                 </h2>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#EBF7F9] text-[#16A3B2] border border-[#16A3B2]/30">
-                  {currentStudent.kategori}
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#EBF7F9] text-[#0E5A7F] border border-[#16A3B2]/30">
+                  {KATEGORI_CODES[currentStudent.kategori]} · {KATEGORI_LABELS[currentStudent.kategori]}
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-mono mt-0.5">
@@ -341,7 +450,7 @@ export const ProfilSayaView: React.FC<ProfilSayaViewProps> = ({ onRequestLogout 
                   >
                     {KATEGORI_OPTIONS.map((k) => (
                       <option key={k} value={k}>
-                        {k}
+                        {KATEGORI_CODES[k]} ({KATEGORI_LABELS[k]})
                       </option>
                     ))}
                   </select>

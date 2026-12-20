@@ -80,48 +80,6 @@ export const FormPengajuanKegiatan: React.FC = () => {
     setAnggota((prev) => prev.filter((m) => m.nim !== nim));
   };
 
-  const handleQuickPreset = (type: 'lktin' | 'debat' | 'ai') => {
-    if (type === 'lktin') {
-      setNamaKegiatan('Lomba Karya Tulis Ilmiah Nasional (LKTIN) Sains Terapan');
-      setInstansiPenyelenggara('Institut Teknologi Sepuluh Nopember (ITS) Surabaya');
-      setKategoriKegiatan('Prestasi');
-      setTingkatKegiatan('Nasional');
-      setTanggalMulai('2026-11-18');
-      setTanggalSelesai('2026-11-21');
-      setPartisipasi('kelompok');
-      // Add Nabila Azzahra and Siti Rahmawati
-      const nabila = students.find((s) => s.nim === '432021611005');
-      const siti = students.find((s) => s.nim === '432021611012');
-      const newMembers = [currentStudent];
-      if (nabila) newMembers.push(nabila);
-      if (siti) newMembers.push(siti);
-      setAnggota(newMembers);
-    } else if (type === 'debat') {
-      setNamaKegiatan('Musabaqah Munazharah Ilmiah Bahasa Arab se-ASEAN');
-      setInstansiPenyelenggara('Universitas Islam Antarabangsa Sultan Abdul Halim Mu\'adzam Shah');
-      setKategoriKegiatan('Prestasi');
-      setTingkatKegiatan('Internasional');
-      setTanggalMulai('2026-12-01');
-      setTanggalSelesai('2026-12-05');
-      setPartisipasi('kelompok');
-      const zahra = students.find((s) => s.nim === '412021521044');
-      const aisyah = students.find((s) => s.nim === '412020521018');
-      const newMembers = [currentStudent];
-      if (zahra) newMembers.push(zahra);
-      if (aisyah) newMembers.push(aisyah);
-      setAnggota(newMembers);
-    } else {
-      setNamaKegiatan('Call for Papers & Seminar Internasional AI & Sustainable Tech');
-      setInstansiPenyelenggara('IEEE Indonesia Section');
-      setKategoriKegiatan('Rekognisi');
-      setTingkatKegiatan('Internasional');
-      setTanggalMulai('2026-11-28');
-      setTanggalSelesai('2026-11-29');
-      setPartisipasi('individu');
-      setAnggota([currentStudent]);
-    }
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
@@ -177,40 +135,19 @@ export const FormPengajuanKegiatan: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Header Form */}
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0E5A7F] text-[#6CE0E8] uppercase tracking-wider">
-              Formulir Terpadu DEMA
-            </span>
-            <span className="text-xs text-slate-500">Siklus Perizinan Eksternal</span>
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 mt-1">
-            Formulir Pengajuan Izin Kegiatan Eksternal
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Lengkapi formulir di bawah ini untuk pengajuan perizinan individu atau delegasi kelompok.
-          </p>
+      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#0E5A7F] text-[#6CE0E8] uppercase tracking-wider">
+            Formulir Terpadu DEMA
+          </span>
+          <span className="text-xs text-slate-500">Siklus Perizinan Eksternal</span>
         </div>
-
-        {/* Quick Demo Preset Filler */}
-        <div className="flex items-center gap-1.5 self-start sm:self-auto">
-          <span className="text-[11px] text-slate-500 hidden md:inline">Contoh Cepat:</span>
-          <button
-            type="button"
-            onClick={() => handleQuickPreset('lktin')}
-            className="px-2.5 py-1 text-xs bg-[#EBF7F9] hover:bg-blue-100 text-[#0E5A7F] font-medium rounded border border-[#16A3B2]/30 transition-colors"
-          >
-            LKTIN (Kelompok)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickPreset('debat')}
-            className="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded transition-colors"
-          >
-            Debat ASEAN
-          </button>
-        </div>
+        <h2 className="text-xl font-bold text-slate-900 mt-1">
+          Formulir Pengajuan Izin Kegiatan Eksternal
+        </h2>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Lengkapi formulir di bawah ini untuk pengajuan perizinan individu atau delegasi kelompok.
+        </p>
       </div>
 
       {successSubmitted && (
@@ -307,11 +244,11 @@ export const FormPengajuanKegiatan: React.FC = () => {
                   onChange={(e) => setKategoriPengaju(e.target.value as any)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#16A3B2] bg-white font-medium text-[#16A3B2]"
                 >
-                  <option value="CR">CR (Calon Reguler)</option>
-                  <option value="CG 1">CG 1 (Calon Guru 1)</option>
-                  <option value="CG 2">CG 2 (Calon Guru 2)</option>
-                  <option value="CG 3">CG 3 (Calon Guru 3)</option>
-                  <option value="CG 4">CG 4 (Calon Guru 4)</option>
+                  <option value="CR">CR (Reguler)</option>
+                  <option value="CG 1">CG1 (Guru GP 1)</option>
+                  <option value="CG 2">CG2 (Guru GP 2)</option>
+                  <option value="CG 3">CG3 (Guru GP 3)</option>
+                  <option value="CG 4">CG4 (Guru GP 4)</option>
                 </select>
               </div>
             </div>

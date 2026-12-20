@@ -144,3 +144,117 @@ export function isOpenableDocumentUrl(url?: string): boolean {
   if (!url || url === '#') return false;
   return url.startsWith('https://') || url.startsWith('http://') || url.startsWith('blob:');
 }
+
+export const AVATAR_BUCKET = 'avatars';
+export const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+
+export interface AvatarUploadResult {
+  url: string | null;
+  error: string | null;
+  storedInSupabase: boolean;
+  notice?: string;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Validates and uploads a profile photo (JPG/PNG/WebP, max 2 MB).
+ * - Uploads to public Supabase Storage bucket `avatars` when configured & authenticated.
+ * - Falls back to a browser preview Data URL if Supabase Storage is not configured or bucket is missing.
+ */
+export async function uploadAvatarFile(
+  rawFile: File,
+  userId?: string | null
+): Promise<AvatarUploadResult> {
+  const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+  const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+
+  const lowerName = rawFile.name.toLowerCase();
+  const hasValidExt = allowedExts.some((ext) => lowerName.endsWith(ext));
+  const hasValidMime = allowedMimes.includes(rawFile.type) || (rawFile.type === '' && hasValidExt);
+
+  if (!hasValidMime || !hasValidExt) {
+    return {
+      url: null,
+      storedInSupabase: false,
+      error: 'Format foto tidak didukung. Gunakan JPG, PNG, atau WebP.',
+    };
+  }
+
+  if (rawFile.size === 0) {
+    return {
+      url: null,
+      storedInSupabase: false,
+      error: 'File foto kosong. Silakan pilih gambar lain.',
+    };
+  }
+
+  if (rawFile.size > MAX_AVATAR_SIZE_BYTES) {
+    return {
+      url: null,
+      storedInSupabase: false,
+      error: `Ukuran foto (${formatFileSize(rawFile.size)}) melebihi batas maksimal 2 MB.`,
+    };
+  }
+
+  if (isSupabaseConfigured && supabase && userId) {
+    const ext = lowerName.split('.').pop() || 'jpg';
+    const objectPath = `${userId}/avatar-${Date.now()}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(AVATAR_BUCKET)
+      .upload(objectPath, rawFile, {
+        cacheControl: '3600',
+        contentType: rawFile.type || 'image/jpeg',
+        upsert: true,
+      });
+
+    if (!uploadError) {
+      const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(objectPath);
+      return {
+        url: data.publicUrl,
+        storedInSupabase: true,
+        error: null,
+      };
+    }
+
+    try {
+      const dataUrl = await readFileAsDataUrl(rawFile);
+      return {
+        url: dataUrl,
+        storedInSupabase: false,
+        error: null,
+        notice:
+          'Bucket Supabase Storage "avatars" belum aktif — foto profil ditampilkan sementara di browser ini.',
+      };
+    } catch {
+      return {
+        url: null,
+        storedInSupabase: false,
+        error: 'Gagal membaca foto profil. Silakan coba gambar lain.',
+      };
+    }
+  }
+
+  try {
+    const dataUrl = await readFileAsDataUrl(rawFile);
+    return {
+      url: dataUrl,
+      storedInSupabase: false,
+      error: null,
+    };
+  } catch {
+    return {
+      url: null,
+      storedInSupabase: false,
+      error: 'Gagal membaca foto profil. Silakan coba gambar lain.',
+    };
+  }
+}

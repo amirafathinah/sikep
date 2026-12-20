@@ -88,7 +88,7 @@ interface AppContextType {
   calculateHpLimit: (participantCount: number) => number;
 }
 
-const STORAGE_KEY = 'SIKEP_DEMA_STATE_V2';
+const STORAGE_KEY = 'SIKEP_DEMA_STATE_V3';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 

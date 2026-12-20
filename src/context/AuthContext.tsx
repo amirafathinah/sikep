@@ -54,6 +54,7 @@ interface AuthContextType {
   exitDemoMode: () => void;
   refreshProfile: () => Promise<void>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<{ error: string | null }>;
+  updateAvatarUrl: (avatarUrl: string | null) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -355,6 +356,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateAvatarUrl = async (avatarUrl: string | null): Promise<{ error: string | null }> => {
+    if (!supabase || !user) {
+      return { error: null };
+    }
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ avatar_url: avatarUrl })
+        .eq('id', user.id);
+
+      if (error) {
+        return { error: mapSupabaseAuthError(error) };
+      }
+
+      await fetchProfile(user.id);
+      return { error: null };
+    } catch (err) {
+      return { error: mapSupabaseAuthError(err) };
+    }
+  };
+
   const isAuthenticated = Boolean(user && session);
 
   return (
@@ -376,6 +399,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         exitDemoMode,
         refreshProfile,
         updateProfile,
+        updateAvatarUrl,
       }}
     >
       {children}

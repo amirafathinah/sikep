@@ -182,7 +182,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onRequestLogout
               </button>
 
               {openMenu === 'notif' && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_18px_40px_-14px_rgba(14, 90, 127,0.16)] border border-[#DDE9EE] py-2 z-50">
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_18px_40px_-14px_rgba(14,90,127,0.16)] border border-[#DDE9EE] py-2 z-50">
                   <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-semibold text-[#0E5A7F]">Notifikasi</h4>
@@ -249,14 +249,24 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onRequestLogout
                 aria-label="Menu profil dan keluar"
                 aria-expanded={openMenu === 'profile'}
               >
-                <div className="w-8 h-8 rounded-full bg-[#0E5A7F] text-white flex items-center justify-center font-semibold text-xs uppercase shrink-0">
-                  {role === 'mahasiswa'
-                    ? currentStudent.nama.charAt(0)
-                    : role === 'admin_eksternal'
-                    ? 'AE'
-                    : role === 'sekretaris'
-                    ? 'SE'
-                    : 'SA'}
+                <div className="w-8 h-8 rounded-full bg-[#0E5A7F] text-white flex items-center justify-center font-semibold text-xs uppercase shrink-0 overflow-hidden">
+                  {role === 'mahasiswa' ? (
+                    currentStudent.avatar ? (
+                      <img
+                        src={currentStudent.avatar}
+                        alt={currentStudent.nama}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      currentStudent.nama.charAt(0)
+                    )
+                  ) : role === 'admin_eksternal' ? (
+                    'AE'
+                  ) : role === 'sekretaris' ? (
+                    'SE'
+                  ) : (
+                    'SA'
+                  )}
                 </div>
                 <div className="hidden md:flex flex-col">
                   <span className="text-xs font-semibold text-[#0E5A7F] leading-tight truncate max-w-[130px]">

@@ -25,10 +25,12 @@ export const FormPelaporanKegiatan: React.FC = () => {
   } = useApp();
   const { user } = useAuth();
 
-  // Find activities eligible for reporting
+  // Find activities belonging to current student that are eligible for reporting
   const eligibleActivities = pengajuanList.filter(
     (p) =>
       p.status === 'disetujui' &&
+      (p.pengaju.nim === currentStudent.nim ||
+        p.anggota.some((m) => m.nim === currentStudent.nim)) &&
       (!p.laporan || p.laporan.status === 'belum_melapor' || p.laporan.status === 'perlu_revisi')
   );
 
@@ -39,12 +41,14 @@ export const FormPelaporanKegiatan: React.FC = () => {
   useEffect(() => {
     if (selectedPengajuanForLapor) {
       setSelectedId(selectedPengajuanForLapor);
-    } else if (eligibleActivities.length > 0 && !selectedId) {
+    } else if (eligibleActivities.length > 0 && !eligibleActivities.some((k) => k.id === selectedId)) {
       setSelectedId(eligibleActivities[0].id);
+    } else if (eligibleActivities.length === 0 && selectedId) {
+      setSelectedId('');
     }
-  }, [selectedPengajuanForLapor, eligibleActivities]);
+  }, [selectedPengajuanForLapor, eligibleActivities, selectedId]);
 
-  const activeKegiatan = pengajuanList.find((p) => p.id === selectedId);
+  const activeKegiatan = eligibleActivities.find((p) => p.id === selectedId);
 
   // Form State
   const [pelaksanaan, setPelaksanaan] = useState<'Daring/Online' | 'Luring/Onsite'>('Luring/Onsite');
@@ -65,8 +69,13 @@ export const FormPelaporanKegiatan: React.FC = () => {
     if (activeKegiatan) {
       setTanggalMulai(activeKegiatan.tanggalMulai);
       setTanggalSelesai(activeKegiatan.tanggalSelesai);
-      setUrlLamanPenyelenggara('https://puspresnas.kemdikbud.go.id/kegiatan-mahasiswa');
-      setPrestasiCapaian('Juara 1 Tingkat Nasional & Best Innovation Paper');
+      setUrlLamanPenyelenggara(activeKegiatan.laporan?.urlLamanPenyelenggara || '');
+      setPrestasiCapaian(activeKegiatan.laporan?.prestasiCapaian || '');
+    } else {
+      setTanggalMulai('');
+      setTanggalSelesai('');
+      setUrlLamanPenyelenggara('');
+      setPrestasiCapaian('');
     }
   }, [activeKegiatan]);
 
@@ -108,21 +117,29 @@ export const FormPelaporanKegiatan: React.FC = () => {
   if (!activeKegiatan) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-8 text-center max-w-2xl mx-auto space-y-4">
-        <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-full bg-[#EBF7F9] text-[#0E5A7F] flex items-center justify-center mx-auto">
           <FileCheck2 className="w-6 h-6" />
         </div>
         <h3 className="font-bold text-slate-900 text-lg">
-          Semua Kegiatan Telah Selesai Dilaporkan
+          Belum Ada Kegiatan untuk Dilaporkan
         </h3>
-        <p className="text-xs text-slate-500 max-w-md mx-auto">
-          Tidak ada kegiatan yang berstatus belum melapor. Anda dapat mengunduh bukti pelaporan AKPAM untuk kegiatan yang telah diverifikasi pada menu Riwayat Pengajuan.
+        <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+          Anda belum memiliki kegiatan yang berstatus disetujui dan siap dilaporkan. Ajukan kegiatan terlebih dahulu, lalu tunggu persetujuan Bagian PSDM Eksternal DEMA.
         </p>
-        <button
-          onClick={() => setActiveTab('riwayat')}
-          className="px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg"
-        >
-          Lihat Riwayat & Bukti AKPAM
-        </button>
+        <div className="flex items-center justify-center gap-2.5 flex-wrap">
+          <button
+            onClick={() => setActiveTab('ajukan')}
+            className="px-4 py-2 bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold rounded-lg"
+          >
+            Ajukan Kegiatan
+          </button>
+          <button
+            onClick={() => setActiveTab('riwayat')}
+            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg"
+          >
+            Lihat Riwayat Pengajuan
+          </button>
+        </div>
       </div>
     );
   }
