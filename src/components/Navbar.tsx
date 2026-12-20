@@ -61,7 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onRequestLogout
     },
     admin_eksternal: {
       label: 'Admin Eksternal',
-      desc: 'Biro Hubungan Eksternal DEMA',
+      desc: 'Bagian PSDM Eksternal DEMA',
     },
     sekretaris: {
       label: 'Sekretaris DEMA',

@@ -57,7 +57,7 @@ export const SekretarisDashboard: React.FC = () => {
       {/* Header */}
       <div>
         <p className="text-xs font-semibold text-[#16A3B2]">
-          Biro Sekretariat DEMA UNIDA Gontor
+          Sekretaris DEMA Unida Gontor
         </p>
         <h2 className="text-xl font-bold text-slate-900 mt-0.5 tracking-tight">
           Pengelolaan Surat Izin Kegiatan Eksternal

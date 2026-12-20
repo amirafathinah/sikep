@@ -157,7 +157,7 @@ export const FormPengajuanSurat: React.FC = () => {
       <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-900 uppercase">
-            Biro Sekretariat DEMA
+            Sekretaris DEMA Unida Gontor
           </span>
           <span className="text-xs text-slate-500">Alur Pengurusan Surat Izin</span>
         </div>

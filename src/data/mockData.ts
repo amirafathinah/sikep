@@ -6,6 +6,14 @@ export const PRODI_LIST = [
   'Manajemen',
   'Pendidikan Agama Islam',
   'Ilmu Komunikasi',
+  'Agroteknologi',
+  'Ekonomi Islam',
+  'Tadris Bahasa Inggris',
+  'Aqidah Filsafat Islam',
+  'Perbandingan Madzhab',
+  "Ilmu al-Qur'an dan Tafsir",
+  'Hukum Ekonomi Syariah',
+  'Hubungan Internasional',
 ];
 
 export const MASTER_MAHASISWA: Mahasiswa[] = [

@@ -131,7 +131,7 @@ export const SuperAdminDashboard: React.FC = () => {
                     EXT
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900">Bagian Eksternal DEMA</p>
+                    <p className="font-bold text-slate-900">Bagian PSDM Eksternal DEMA</p>
                     <p className="text-slate-500">
                       Verifikasi kelayakan berkas pengajuan, penerbitan bukti pelaporan AKPAM, statistik OSOC.
                     </p>
@@ -148,7 +148,7 @@ export const SuperAdminDashboard: React.FC = () => {
                     SEK
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900">Biro Sekretariat DEMA</p>
+                    <p className="font-bold text-slate-900">Sekretaris DEMA Unida Gontor</p>
                     <p className="text-slate-500">
                       Pemrosesan surat izin keluar kampus, validasi kuota HP delegasi, pengelolaan pengambilan fisik.
                     </p>

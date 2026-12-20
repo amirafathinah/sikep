@@ -145,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         <div className="p-4 border-t border-[#DDE9EE] text-[11px] text-slate-500">
           <p className="font-semibold text-[#0E5A7F]">Kantor DEMA UNIDA</p>
           <p className="mt-0.5 leading-relaxed">
-            Pengambilan surat fisik pukul 13.00–17.00 WIB di Gedung Utama Lt. 2.
+            Pengambilan surat fisik pukul 13.00–17.00 WIB di Gedung Uzbekistan Lama Lt. 2.
           </p>
         </div>
       </aside>
