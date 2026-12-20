@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured, mapSupabaseAuthError } from '../lib/supabase';
+import {
+  supabase,
+  isSupabaseConfigured,
+  mapSupabaseAuthError,
+  isJwtExpiredError,
+  onJwtExpired,
+} from '../lib/supabase';
 import type { UserRole, KategoriMahasiswa } from '../types';
 
 export interface UserProfile {
@@ -116,10 +122,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
   const isExpiringRef = useRef<boolean>(false);
   const lastWriteRef = useRef<number>(0);
+  const sessionRef = useRef<Session | null>(null);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
   const clearSessionExpiredMessage = useCallback(() => {
     setSessionExpiredMessage(null);
   }, []);
+
+  const signOut = useCallback(async (expiredReason?: string) => {
+    const activeSession = sessionRef.current;
+    if (supabase && (activeSession || expiredReason)) {
+      try {
+        await supabase.auth.signOut(expiredReason ? { scope: 'local' } : undefined);
+      } catch {
+        // Pastikan state lokal tetap dibersihkan meski server menolak token kedaluwarsa
+      }
+    }
+    sessionRef.current = null;
+    setSession(null);
+    setUser(null);
+    setProfile(null);
+    setProfileError(null);
+    setIsDemoMode(false);
+    setSessionExpiredMessage(expiredReason ?? null);
+    clearLastActivity();
+    try {
+      localStorage.removeItem(DEMO_MODE_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const triggerExpiredSignOut = useCallback(
+    async (reason: string) => {
+      if (isExpiringRef.current) return;
+      isExpiringRef.current = true;
+      try {
+        await signOut(reason);
+      } finally {
+        isExpiringRef.current = false;
+      }
+    },
+    [signOut]
+  );
+
+  // Tangkap error JWT expired dari layer sinkronisasi/data mana pun
+  useEffect(() => {
+    return onJwtExpired(() => {
+      void triggerExpiredSignOut('Sesi token (JWT) Anda telah berakhir. Silakan masuk kembali.');
+    });
+  }, [triggerExpiredSignOut]);
 
   const fetchProfile = useCallback(async (userId: string) => {
     if (!supabase) return null;
@@ -145,6 +200,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .maybeSingle();
 
     if (error) {
+      if (isJwtExpiredError(error)) {
+        await triggerExpiredSignOut('Sesi token (JWT) Anda telah berakhir. Silakan masuk kembali.');
+        return null;
+      }
       setProfile(null);
       setProfileError(mapSupabaseAuthError(error));
       return null;
@@ -180,7 +239,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     setProfile(loadedProfile);
     return loadedProfile;
-  }, []);
+  }, [triggerExpiredSignOut]);
 
   const refreshProfile = useCallback(async () => {
     if (user) {
@@ -200,6 +259,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const { data: { session: initialSession } } = await supabase!.auth.getSession();
         if (!isMounted) return;
+
+        if (initialSession?.user) {
+          const now = Date.now();
+          const lastActivityRaw = localStorage.getItem(LAST_ACTIVITY_KEY);
+          const isIdleExpired =
+            Boolean(lastActivityRaw) && now - readLastActivity() >= SESSION_IDLE_MS;
+
+          if (isIdleExpired) {
+            await triggerExpiredSignOut(
+              `Sesi Anda telah berakhir karena tidak ada aktivitas selama ${SESSION_IDLE_MINUTES} menit. Silakan masuk kembali.`
+            );
+            return;
+          }
+
+          if (initialSession.expires_at && initialSession.expires_at * 1000 <= now) {
+            await triggerExpiredSignOut('Sesi token (JWT) Anda telah berakhir. Silakan masuk kembali.');
+            return;
+          }
+        }
+
         setSession(initialSession);
         setUser(initialSession?.user ?? null);
         if (initialSession?.user) {
@@ -249,7 +328,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isMounted = false;
       subscription.unsubscribe();
     };
-  }, [fetchProfile]);
+  }, [fetchProfile, triggerExpiredSignOut]);
 
   const signIn = async (email: string, password: string) => {
     if (!supabase) {
@@ -328,24 +407,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const signOut = useCallback(async (expiredReason?: string) => {
-    if (supabase && session) {
-      await supabase.auth.signOut();
-    }
-    setSession(null);
-    setUser(null);
-    setProfile(null);
-    setProfileError(null);
-    setIsDemoMode(false);
-    setSessionExpiredMessage(expiredReason ?? null);
-    clearLastActivity();
-    try {
-      localStorage.removeItem(DEMO_MODE_KEY);
-    } catch {
-      // ignore
-    }
-  }, [session]);
-
   // Pantau batas waktu JWT (exp) dan batas waktu tidak aktif (idle timeout)
   useEffect(() => {
     if (!user || !session) return;
@@ -365,19 +426,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     const enforceSessionTimeout = async () => {
-      if (isExpiringRef.current) return;
-
       const now = Date.now();
       const lastActivity = readLastActivity();
       if (now - lastActivity >= SESSION_IDLE_MS) {
-        isExpiringRef.current = true;
-        try {
-          await signOut(
-            `Sesi Anda telah berakhir karena tidak ada aktivitas selama ${SESSION_IDLE_MINUTES} menit. Silakan masuk kembali.`
-          );
-        } finally {
-          isExpiringRef.current = false;
-        }
+        await triggerExpiredSignOut(
+          `Sesi Anda telah berakhir karena tidak ada aktivitas selama ${SESSION_IDLE_MINUTES} menit. Silakan masuk kembali.`
+        );
         return;
       }
 
@@ -386,12 +440,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { data } = await supabase.auth.getSession();
         const freshSession = data.session;
         if (!freshSession || (freshSession.expires_at && freshSession.expires_at * 1000 <= Date.now())) {
-          isExpiringRef.current = true;
-          try {
-            await signOut('Sesi token (JWT) Anda telah berakhir. Silakan masuk kembali.');
-          } finally {
-            isExpiringRef.current = false;
-          }
+          await triggerExpiredSignOut('Sesi token (JWT) Anda telah berakhir. Silakan masuk kembali.');
         }
       }
     };
@@ -423,7 +472,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.clearInterval(timer);
     };
-  }, [user, session, signOut]);
+  }, [user, session, triggerExpiredSignOut]);
 
   const enterDemoMode = () => {
     setIsDemoMode(true);

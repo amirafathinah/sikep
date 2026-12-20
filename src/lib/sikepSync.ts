@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isSupabaseConfigured, isJwtExpiredError, notifyJwtExpired } from './supabase';
 import type { PengajuanKegiatan, NotificationItem } from '../types';
 
 export const PENGAJUAN_SYNC_TABLE = 'sikep_pengajuan_records';
@@ -43,6 +43,14 @@ function classifySyncError(error: unknown): { message: string; missingTable: boo
       missingTable: false,
       message:
         'Akses sinkronisasi ke Supabase ditolak (RLS/GRANT). Pastikan policy SQL untuk sikep_pengajuan_records sudah dijalankan.',
+    };
+  }
+
+  if (isJwtExpiredError(error)) {
+    notifyJwtExpired();
+    return {
+      missingTable: false,
+      message: 'Sesi token (JWT) Anda telah berakhir. Mengarahkan ke halaman login...',
     };
   }
 

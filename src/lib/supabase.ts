@@ -34,6 +34,58 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
     })
   : null;
 
+type JwtExpiredListener = () => void;
+const jwtExpiredListeners = new Set<JwtExpiredListener>();
+
+export function onJwtExpired(listener: JwtExpiredListener): () => void {
+  jwtExpiredListeners.add(listener);
+  return () => {
+    jwtExpiredListeners.delete(listener);
+  };
+}
+
+export function notifyJwtExpired(): void {
+  jwtExpiredListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch {
+      // ignore listener errors
+    }
+  });
+}
+
+/**
+ * Mendeteksi error token JWT kedaluwarsa / tidak valid dari PostgREST atau Supabase Auth.
+ */
+export function isJwtExpiredError(error: unknown): boolean {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as { message: unknown }).message)
+      : '';
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code: unknown }).code)
+      : '';
+  const status =
+    typeof error === 'object' && error !== null && 'status' in error
+      ? Number((error as { status: unknown }).status)
+      : 0;
+
+  const lower = message.toLowerCase();
+  return (
+    code === 'PGRST301' ||
+    code === 'PGRST302' ||
+    code === 'PGRST303' ||
+    (status === 401 && lower.includes('jwt')) ||
+    lower.includes('jwt expired') ||
+    lower.includes('invalid jwt') ||
+    lower.includes('token has expired') ||
+    lower.includes('exp claim')
+  );
+}
+
 /**
  * Mengubah pesan error Supabase Auth ke pesan berbahasa Indonesia yang ramah pengguna.
  */
@@ -47,6 +99,9 @@ export function mapSupabaseAuthError(error: unknown): string {
 
   const lower = message.toLowerCase();
 
+  if (isJwtExpiredError(error)) {
+    return 'Sesi token (JWT) Anda telah berakhir. Silakan masuk kembali.';
+  }
   if (lower.includes('invalid login credentials')) {
     return 'Email atau kata sandi salah. Silakan periksa kembali data Anda.';
   }

@@ -272,39 +272,6 @@ export const AdminEksternalDashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* OSOC Banner */}
-          <div className="bg-[#0E5A7F] text-white rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-1.5 max-w-xl">
-              <p className="text-xs font-semibold text-[#6CE0E8]">
-                One Student One Contribution (OSOC)
-              </p>
-              <h3 className="text-lg font-bold text-white">
-                Indikator Partisipasi Unik Mahasiswi Berkontribusi
-              </h3>
-              <p className="text-xs text-cyan-50/85 leading-relaxed">
-                Menghitung jumlah mahasiswi unik yang telah memiliki minimal satu kegiatan eksternal dengan laporan terverifikasi sah, tanpa duplikasi ganda.
-              </p>
-            </div>
-
-            <div className="bg-white/10 rounded-xl p-4 border border-white/20 min-w-[230px] shrink-0 text-center">
-              <div className="flex items-baseline justify-center gap-1.5 font-mono">
-                <span className="text-3xl font-bold text-[#7CE0E8] tabular-nums">
-                  {osocCount}
-                </span>
-                <span className="text-xs text-cyan-50/80">/ {targetOsoc} Mahasiswi</span>
-              </div>
-              <div className="w-full bg-black/25 h-2 rounded-full mt-2.5 overflow-hidden">
-                <div
-                  className="bg-[#7CE0E8] h-full rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(osocPercentage, 100)}%` }}
-                />
-              </div>
-              <span className="text-[11px] text-cyan-50/85 mt-2 block">
-                {osocPercentage}% Capaian Kontribusi Unik
-              </span>
-            </div>
-          </div>
-
           {/* 4 Charts Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-4">

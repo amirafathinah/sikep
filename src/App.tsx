@@ -232,6 +232,26 @@ function MainApp() {
   }
 
   const renderContent = () => {
+    if (isAuthenticated && !profile && profileError) {
+      return (
+        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+          <p className="text-sm font-semibold text-slate-900">
+            Role akun belum dapat dimuat
+          </p>
+          <p className="text-xs text-slate-600 max-w-md mx-auto">
+            Silakan tekan <strong>Muat Ulang</strong> pada pemberitahuan di atas, atau keluar lalu masuk kembali.
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#0E5A7F] hover:bg-[#0A4665] text-white text-xs font-semibold transition-colors"
+          >
+            Kembali ke Halaman Login
+          </button>
+        </div>
+      );
+    }
+
     if (role === 'mahasiswa') {
       switch (activeTab) {
         case 'ajukan':
