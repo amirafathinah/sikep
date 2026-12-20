@@ -74,6 +74,12 @@ export function mapSupabaseAuthError(error: unknown): string {
   if (lower.includes('database error saving new user')) {
     return 'Gagal menyimpan profil baru. Pastikan NIM belum dipakai akun lain dan trigger handle_new_user sudah aktif.';
   }
+  if (lower.includes('permission denied')) {
+    return 'Akses ke tabel database ditolak oleh Supabase (permission denied). Jalankan perintah GRANT & RLS policy di SQL Editor Supabase.';
+  }
+  if (lower.includes('row-level security') || lower.includes('violates row-level security')) {
+    return 'Perubahan diblokir oleh kebijakan keamanan (RLS) Supabase. Pastikan policy UPDATE/SELECT untuk tabel profiles sudah aktif.';
+  }
 
   return message || 'Terjadi kesalahan saat memproses autentikasi. Silakan coba kembali.';
 }

@@ -21,7 +21,7 @@ import { RegisterPage } from './components/auth/RegisterPage';
 import { NotFoundPage } from './components/errors/NotFoundPage';
 import { ErrorBoundary } from './components/errors/ErrorBoundary';
 import { usePageMetadata, type PageMetadata } from './lib/seo';
-import { Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 
 type RoutePath = '/login' | '/register' | '/dashboard' | '/404';
 
@@ -66,7 +66,10 @@ const ROUTE_METADATA: Record<RoutePath, PageMetadata> = {
 function MainApp() {
   const { role, setRole, setCurrentStudent, activeTab } = useApp();
   const {
+    user,
     profile,
+    profileError,
+    refreshProfile,
     loading,
     isSupabaseConfigured,
     isAuthenticated,
@@ -104,8 +107,33 @@ function MainApp() {
 
   // Sync authenticated Supabase profile into AppContext only when profile changes
   useEffect(() => {
-    if (!isAuthenticated || !profile) {
+    if (!isAuthenticated || !user) {
       lastSyncedProfileKey.current = null;
+      return;
+    }
+
+    if (!profile) {
+      const metaName =
+        (user.user_metadata?.nama as string | undefined) ||
+        (user.user_metadata?.full_name as string | undefined) ||
+        user.email?.split('@')[0] ||
+        'Pengguna SIKEP';
+      const fallbackKey = `fallback:${user.id}:${user.email || ''}:${metaName}`;
+      if (lastSyncedProfileKey.current === fallbackKey) return;
+      lastSyncedProfileKey.current = fallbackKey;
+
+      setCurrentStudent({
+        id: user.id,
+        nim: (user.user_metadata?.nim as string | undefined) || '-',
+        nama: metaName,
+        prodi: (user.user_metadata?.prodi as string | undefined) || 'Belum dimuat',
+        semester: Number(user.user_metadata?.semester) || 1,
+        kategori: 'CR',
+        kamar: '-',
+        dosenPembimbing: '-',
+        telegramId: '-',
+        email: user.email || '-',
+      });
       return;
     }
 
@@ -141,7 +169,7 @@ function MainApp() {
       email: profile.email,
       avatar: profile.avatar_url || undefined,
     });
-  }, [isAuthenticated, profile, setRole, setCurrentStudent]);
+  }, [isAuthenticated, user, profile, setRole, setCurrentStudent]);
 
   // Client-side route guard for /dashboard when Supabase is configured
   useEffect(() => {
@@ -251,7 +279,31 @@ function MainApp() {
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-        <main className="flex-1 p-5 sm:p-7 lg:p-8 min-w-0">
+        <main className="flex-1 p-5 sm:p-7 lg:p-8 min-w-0 space-y-5">
+          {isAuthenticated && profileError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-rose-900">
+                    Profil & role akun ({user?.email}) gagal dimuat
+                  </p>
+                  <p className="mt-0.5 leading-relaxed">{profileError}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => refreshProfile()}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-100 text-rose-800 font-semibold shrink-0 transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Muat Ulang</span>
+              </button>
+            </div>
+          )}
           {renderContent()}
         </main>
       </div>

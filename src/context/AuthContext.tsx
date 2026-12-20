@@ -41,6 +41,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   profile: UserProfile | null;
+  profileError: string | null;
   loading: boolean;
   isSupabaseConfigured: boolean;
   isAuthenticated: boolean;
@@ -63,6 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(() => {
     try {
@@ -75,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const fetchProfile = useCallback(async (userId: string) => {
     if (!supabase) return null;
 
+    setProfileError(null);
     const { data, error } = await supabase
       .from('profiles')
       .select(`
@@ -94,7 +97,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .eq('id', userId)
       .maybeSingle();
 
-    if (error || !data) {
+    if (error) {
+      setProfile(null);
+      setProfileError(mapSupabaseAuthError(error));
+      return null;
+    }
+
+    if (!data) {
+      setProfile(null);
+      setProfileError(
+        'Data profil akun ini belum ditemukan di tabel public.profiles. Pastikan trigger handle_new_user aktif atau tambahkan baris profil akun Anda di Supabase.'
+      );
       return null;
     }
 
@@ -149,6 +162,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           } catch {
             // ignore
           }
+          if (window.location.hash.includes('access_token=')) {
+            window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+          }
           await fetchProfile(initialSession.user.id);
         }
       } finally {
@@ -170,9 +186,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           } catch {
             // ignore
           }
+          if (window.location.hash.includes('access_token=')) {
+            window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+          }
           await fetchProfile(newSession.user.id);
         } else {
           setProfile(null);
+          setProfileError(null);
         }
         setLoading(false);
       }
@@ -264,6 +284,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(null);
     setUser(null);
     setProfile(null);
+    setProfileError(null);
     setIsDemoMode(false);
     try {
       localStorage.removeItem(DEMO_MODE_KEY);
@@ -342,6 +363,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         session,
         profile,
+        profileError,
         loading,
         isSupabaseConfigured,
         isAuthenticated,
